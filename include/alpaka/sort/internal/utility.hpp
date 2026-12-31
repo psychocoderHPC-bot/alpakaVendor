@@ -201,4 +201,68 @@ namespace alpaka::sort::internal
             return "Unknown";
     }
 
+    template<typename T_View>
+    inline constexpr bool viewHasApi_v = requires(T_View const& view) {
+        { view.getApi() } -> alpaka::concepts::Api;
+    };
+
+    template<typename T_Queue, typename T_View>
+    inline void validateViewApi(T_Queue const& queue, T_View const& view, char const* opName, char const* operandName)
+    {
+        using View = std::remove_cvref_t<T_View>;
+        if constexpr(viewHasApi_v<View>)
+        {
+            auto const viewApi = alpaka::getApi(view);
+            auto const queueApi = alpaka::getApi(queue);
+            using ViewApi = std::remove_cvref_t<decltype(viewApi)>;
+            using QueueApi = std::remove_cvref_t<decltype(queueApi)>;
+            if constexpr(!std::same_as<ViewApi, QueueApi>)
+            {
+                fail(
+                    opName,
+                    std::string{operandName} + " belongs to API '" + apiName<ViewApi>() + "' but the queue uses API '"
+                        + apiName<QueueApi>() + "'; allocate operands on the queue's device.");
+            }
+        }
+        else
+        {
+            fail(
+                opName,
+                std::string{operandName} + " is a view without API metadata (for example alpaka::MdSpan); create it "
+                    + "with alpaka::makeView on the queue's device so operand accessibility can be validated.");
+        }
+    }
+
+    template<typename T_Exec, typename T_Queue>
+    constexpr void validateExecutorForQueue()
+    {
+        using Exec = std::remove_cvref_t<T_Exec>;
+        using Queue = std::remove_cvref_t<T_Queue>;
+        using Api = std::remove_cvref_t<decltype(alpaka::getApi(std::declval<Queue const&>()))>;
+        using Kind = std::remove_cvref_t<decltype(alpaka::getDeviceKind(std::declval<Queue const&>()))>;
+        static_assert(
+            isKnownSortExecutor<Exec>,
+            "alpaka::sort: unknown executor tag; only the alpaka standard executors cpuSerial, cpuOmpBlocks, "
+            "cpuTbbBlocks, gpuCuda, gpuHip and oneApi are supported.");
+        static_assert(
+            isSupportedExecutorFor<Exec, Api, Kind>,
+            "alpaka::sort: executor is not supported on this queue API/device kind; use a native Host queue for "
+            "cpuSerial/cpuOmpBlocks/cpuTbbBlocks, a Cuda queue for gpuCuda, a Hip queue for gpuHip and an OneApi "
+            "queue for oneApi.");
+    }
+
+    template<typename T_Queue, typename T_Exec, typename T_Fn>
+    inline void withResolvedExecutor(T_Queue& queue, T_Exec const exec, T_Fn&& fn)
+    {
+        using Exec = std::remove_cvref_t<T_Exec>;
+        if constexpr(std::same_as<Exec, alpaka::exec::AnyExecutor>)
+        {
+            withResolvedExecutor(queue, alpaka::onHost::defaultExecutor(queue.getDevice()), std::forward<T_Fn>(fn));
+        }
+        else
+        {
+            validateExecutorForQueue<Exec, T_Queue>();
+            fn(exec);
+        }
+    }
 } // namespace alpaka::sort::internal
