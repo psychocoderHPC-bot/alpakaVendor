@@ -75,9 +75,12 @@ namespace alpaka::sort::concepts
 
     /** View whose element type can be ordered by the given comparator. */
     template<typename T_Compare, typename T_View>
-    concept ComparatorForView
-        = SortView<T_View>
-          && ComparatorFor<T_Compare, std::remove_cv_t<alpaka::GetValueType_t<std::remove_cvref_t<T_View>>>>;
+    concept ComparatorForView = requires {
+        // Keep the conjunction inside a requires-expression; a top-level conjunction of concept-ids used in
+        // a trailing requires-clause with decltype arguments crashes GCC 12 in iterative_hash_template_arg.
+        requires SortView<T_View>;
+        requires ComparatorFor<T_Compare, std::remove_cv_t<alpaka::GetValueType_t<std::remove_cvref_t<T_View>>>>;
+    };
 
     // This named concept splits the comparator-free overload constraint from the trailing requires-clause used by
     // the comparator-taking overloads. GCC 12 crashes in iterative_hash_template_arg when an abbreviated function
