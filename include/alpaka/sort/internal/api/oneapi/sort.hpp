@@ -59,17 +59,9 @@ namespace alpaka::sort::internal
 
 namespace alpaka::sort::internal::oneapi_device
 {
-    inline void requireInOrderQueue(sycl::queue const& queue)
-    {
-        if(!queue.has_property<sycl::property::queue::in_order>())
-            throw std::invalid_argument(
-                "alpaka::sort: OneApi backend requires an in-order sycl::queue; "
-                "an out-of-order queue needs explicit event dependencies, which are not implemented.");
-    }
-
     inline sycl::event submitCompletionMarker(sycl::queue& queue)
     {
-        // Submitted outside any handler on the in-order queue after all sorting, index and scatter work.
+        // Submitted outside any handler on the queue after all sorting, index and scatter work.
         return queue.submit([&](sycl::handler& cgh) { cgh.single_task([=]() {}); });
     }
 
@@ -449,8 +441,6 @@ namespace alpaka::sort::internal
         Stability stability,
         ComparatorWrapper<T_Compare> compare)
     {
-        // Reject an out-of-order queue before path selection or workspace allocation.
-        oneapi_device::requireInOrderQueue(queue.getNativeHandle());
         using Traits = BackendTraits<OneDplBackendTag>;
         Path path{};
         if constexpr(T_Scope::isAlong)
@@ -527,8 +517,6 @@ namespace alpaka::sort::internal
         Stability stability,
         ComparatorWrapper<T_Compare> compare)
     {
-        // Reject an out-of-order queue before path selection or workspace allocation.
-        oneapi_device::requireInOrderQueue(queue.getNativeHandle());
         using Traits = BackendTraits<OneDplBackendTag>;
         Path path{};
         if constexpr(T_Scope::isAlong)
@@ -617,8 +605,6 @@ namespace alpaka::sort::internal
         Stability stability,
         ComparatorWrapper<T_Compare> compare)
     {
-        // Reject an out-of-order queue before path selection or workspace allocation.
-        oneapi_device::requireInOrderQueue(queue.getNativeHandle());
         using Traits = BackendTraits<OneDplBackendTag>;
         Path path{};
         if constexpr(T_Scope::isAlong)

@@ -76,7 +76,7 @@ CMake options and the vendor headers of the enabled libraries.
      - ``alpaka_DEP_HIP=ON``, ``alpakaV_DEP_ROCTHRUST=ON``
    * - OneApi, ``Cpu`` or ``IntelGpu``
      - ``alpaka::exec::oneApi``
-     - oneDPL device policy on the in-order SYCL queue
+     - oneDPL device policy on the queue
      - ``alpaka_DEP_ONEAPI=ON``, ``alpakaV_DEP_ONEDPL=ON``
 
 ``alpakaV_DEP_THRUST`` defaults to ``ON``, ``alpakaV_DEP_ROCTHRUST`` and ``alpakaV_DEP_ONEDPL`` default to ``OFF``.
@@ -152,8 +152,8 @@ references.
 
 Operations enqueued on the same alpaka queue are ordered. A typical sequence enqueues a fill or memcpy, the sort
 call, a consumer copy or kernel, and one ``alpaka::onHost::wait(queue)``. Do not read the result buffer before the
-wait on a nonblocking queue. CUDA and HIP use the queue's native stream. The oneAPI backend requires an in-order
-``sycl::queue`` and rejects an out-of-order queue with ``std::invalid_argument``.
+wait on a nonblocking queue. CUDA and HIP use the queue's native stream. The oneAPI backend relies on alpaka's
+in-order queue semantics and does not accept queue configurations that alpaka does not support.
 
 Known limitations
 -----------------
