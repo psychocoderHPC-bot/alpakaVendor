@@ -132,13 +132,7 @@ if(alpakaV_DEP_THRUST)
     endif()
 endif()
 if(alpakaV_DEP_ROCTHRUST)
-    find_package(
-        rocthrust
-        REQUIRED
-        CONFIG
-        HINTS "$ENV{ROCM_PATH}" /opt/rocm /opt/rocm-6.3.4
-        PATH_SUFFIXES lib/cmake/rocthrust
-    )
+    find_package(rocthrust REQUIRED CONFIG HINTS "$ENV{ROCM_PATH}" /opt/rocm PATH_SUFFIXES lib/cmake/rocthrust)
 endif()
 if(alpakaV_DEP_ONEDPL)
     find_package(oneDPL REQUIRED CONFIG)
