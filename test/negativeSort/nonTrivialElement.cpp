@@ -43,10 +43,6 @@ struct NonTrivialElement
 
 #if defined(ALPAKAV_SORT_TEST_NEGATIVE)
 
-static_assert(!std::is_trivially_copyable_v<NonTrivialElement>);
-static_assert(!alpaka::sort::detail::SortElement<NonTrivialElement>);
-static_assert(alpaka::sort::detail::SortCompare<alpaka::sort::Less, NonTrivialElement>);
-
 int main()
 {
     auto device = alpaka::onHost::makeHostDevice();

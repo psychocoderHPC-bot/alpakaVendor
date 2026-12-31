@@ -11,6 +11,7 @@
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <type_traits>
 
 namespace
 {
@@ -22,6 +23,35 @@ namespace
         }
     };
 
+    struct NonTrivialElement
+    {
+        int value = 0;
+
+        NonTrivialElement() = default;
+
+        NonTrivialElement(NonTrivialElement const& other) : value{other.value}
+        {
+        }
+
+        NonTrivialElement& operator=(NonTrivialElement const& other)
+        {
+            value = other.value;
+            return *this;
+        }
+
+        ~NonTrivialElement()
+        {
+        }
+
+        ALPAKA_FN_HOST_ACC bool operator<(NonTrivialElement const& other) const
+        {
+            return value < other.value;
+        }
+    };
+
+    static_assert(!std::is_trivially_copyable_v<NonTrivialElement>);
+    static_assert(!alpaka::sort::detail::SortElement<NonTrivialElement>);
+    static_assert(alpaka::sort::detail::SortCompare<alpaka::sort::Less, NonTrivialElement>);
     static_assert(alpaka::sort::detail::SortElement<int>);
     static_assert(alpaka::sort::detail::SortIndex<std::uint32_t>);
     static_assert(alpaka::sort::detail::SortIndex<alpaka::sort::DefaultIndex>);
