@@ -76,7 +76,7 @@ CMake options and the vendor headers of the enabled libraries.
      - ``alpaka_DEP_HIP=ON``, ``alpakaV_DEP_ROCTHRUST=ON``
    * - OneApi, ``Cpu`` or ``IntelGpu``
      - ``alpaka::exec::oneApi``
-     - oneDPL device policy from the alpaka queue's native handle
+     - oneDPL
      - ``alpaka_DEP_ONEAPI=ON``, ``alpakaV_DEP_ONEDPL=ON``
 
 ``alpakaV_DEP_THRUST`` defaults to ``ON``, ``alpakaV_DEP_ROCTHRUST`` and ``alpakaV_DEP_ONEDPL`` default to ``OFF``.
@@ -136,36 +136,30 @@ Layout and padding
 Views follow alpaka's row-major layout, so the last axis has the element pitch. Row, plane and batch pitches may
 carry padding and may differ between the keys and values of a pair. Padding bytes and storage outside the logical
 extents are never written by sorting operations. Singleton and zero-extent axes impose no pitch requirement and are
-canonicalized to zero stride. Padded or strided operands are gathered into workspace storage, sorted, and scattered
-back when the backend does not operate on view iterators directly.
+canonicalized to zero stride. Padded and strided operands are supported by every backend; when a backend cannot access
+such a view directly, the affected elements are repacked into temporary storage and the sorted result is copied back
+transparently.
 
 Workspace and queue ordering
 ----------------------------
 
-Every call owns its temporary workspace and there is no global scratch buffer. Workspaces are allocated with
-``alpaka::onHost::allocDeferred`` on host, CUDA and oneAPI queues and with the synchronous device allocator on HIP,
-then released by a deferred ``keepAlive`` marker queued after the sorting work on the same queue.
+Every call owns its temporary scratch storage and there is no global scratch buffer. The storage is released
+automatically after the queue has executed the sorting work; callers do not manage it.
 
-Operands and workspaces must stay alive until the queue operation completes. The wrapper captures descriptors, the
-comparator by value and the workspace copies into the enqueued task. Do not pass a comparator with dangling
-references.
+Operand views and the comparator must stay alive until the queue operation completes. The call captures the views
+and the comparator by value; do not pass a comparator that holds references to short-lived objects.
 
-Operations enqueued on the same alpaka queue are ordered. A typical sequence enqueues a fill or memcpy, the sort
-call, a consumer copy or kernel, and one ``alpaka::onHost::wait(queue)``. Do not read the result buffer before the
-wait on a nonblocking queue. CUDA and HIP use the queue's native stream. The oneAPI backend relies on alpaka's
-in-order queue semantics; out-of-order queues are not supported.
-
-On OneApi, the gather, scatter and index initialization kernels are regular alpaka kernels launched on the alpaka
-queue. The only vendor interop is the oneDPL device policy built from the alpaka queue's native handle. OneDPL
-algorithms and the alpaka packing kernels run on the same in-order queue.
+Operations enqueued on the same alpaka queue are ordered. A typical sequence enqueues a fill or copy, the sort call,
+a consumer copy or kernel that reads the result, and one ``alpaka::onHost::wait(queue)``. Do not read the result
+buffer before the wait on a nonblocking queue. The oneAPI backend requires queues with in-order execution;
+out-of-order queues are not supported.
 
 Known limitations
 -----------------
 
-- The HIP workspace allocator uses synchronous device allocation because ``hipMallocAsync`` and managed memory were
-  unavailable on the validated ROCm 7.2.0 gfx1100 platform. Release is still deferred through ``keepAlive`` after
-  the sorting work.
-- oneDPL custom iterators are disabled. Padded and strided oneDPL operations pack automatically.
+- On HIP, temporary scratch storage is allocated synchronously before the sorting work is enqueued; the call still
+  returns after enqueueing and never synchronizes the queue.
+- On oneAPI, padded and strided operands are packed into temporary buffers before sorting.
 - A single binary cannot combine NVIDIA Thrust and rocThrust because the vendor headers and device systems conflict.
   Build CUDA and HIP in separate configurations.
 - Paired-operand overlap validation compares bounding byte intervals. Disjoint interleaved key/value or key/index

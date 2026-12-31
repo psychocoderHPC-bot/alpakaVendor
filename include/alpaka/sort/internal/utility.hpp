@@ -15,6 +15,7 @@
 #include <utility>
 
 #include "alpaka/sort/common.hpp"
+#include "alpaka/sort/internal/traits.hpp"
 
 namespace alpaka::sort::internal
 {

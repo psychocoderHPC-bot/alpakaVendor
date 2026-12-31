@@ -39,7 +39,6 @@ namespace
     //! [sort-tutorial-nan-last-comparator]
 } // namespace
 
-//! [sort-tutorial-example]
 TEMPLATE_LIST_TEST_CASE("Tutorial: sorting example", "[doc][tutorial][sort]", TestBackends)
 {
     auto deviceExec = getDeviceExecutorOrSkipTest(TestType::makeDict());
@@ -51,6 +50,7 @@ TEMPLATE_LIST_TEST_CASE("Tutorial: sorting example", "[doc][tutorial][sort]", Te
     }
     else
     {
+        //! [sort-tutorial-example]
         auto queue = device.makeQueue();
 
         auto keys = alpaka::onHost::allocUnified<int>(device, 6u);
@@ -61,10 +61,6 @@ TEMPLATE_LIST_TEST_CASE("Tutorial: sorting example", "[doc][tutorial][sort]", Te
         alpaka::sort::onHost::sort(queue, exec, keys);
         alpaka::onHost::wait(queue);
 
-        std::array<int, 6> const keyExpected{2, 3, 4, 7, 8, 9};
-        for(size_t i = 0; i < keyExpected.size(); ++i)
-            CHECK(keys.data()[i] == keyExpected[i]);
-
         float const nan = std::numeric_limits<float>::quiet_NaN();
         auto values = alpaka::onHost::allocUnified<float>(device, 5u);
         std::array<float, 5> const floatInput{nan, 2.0f, -1.0f, nan, 0.0f};
@@ -73,6 +69,11 @@ TEMPLATE_LIST_TEST_CASE("Tutorial: sorting example", "[doc][tutorial][sort]", Te
 
         alpaka::sort::onHost::sort(queue, exec, values, NaNLastLess{});
         alpaka::onHost::wait(queue);
+        //! [sort-tutorial-example]
+
+        std::array<int, 6> const keyExpected{2, 3, 4, 7, 8, 9};
+        for(size_t i = 0; i < keyExpected.size(); ++i)
+            CHECK(keys.data()[i] == keyExpected[i]);
 
         CHECK(values.data()[0] == -1.0f);
         CHECK(values.data()[1] == 0.0f);
@@ -81,5 +82,3 @@ TEMPLATE_LIST_TEST_CASE("Tutorial: sorting example", "[doc][tutorial][sort]", Te
         CHECK(values.data()[4] != values.data()[4]);
     }
 }
-
-//! [sort-tutorial-example]

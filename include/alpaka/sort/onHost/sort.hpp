@@ -39,7 +39,7 @@ namespace alpaka::sort::onHost
      * ``Less``.
      */
     void sortAll(auto& queue, concepts::SortView auto& data, auto compare)
-        requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(data)>>
+        requires concepts::ComparatorForView<decltype(compare), decltype(data)>
     {
         internal::withResolvedExecutor(
             queue,
@@ -69,7 +69,7 @@ namespace alpaka::sort::onHost
      * ``Less``.
      */
     void sortAll(auto& queue, alpaka::concepts::Executor auto const exec, concepts::SortView auto& data, auto compare)
-        requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(data)>>
+        requires concepts::ComparatorForView<decltype(compare), decltype(data)>
     {
         internal::withResolvedExecutor(
             queue,
@@ -100,7 +100,7 @@ namespace alpaka::sort::onHost
      * ``Less``.
      */
     void sortAlong(auto& queue, concepts::SortView auto& data, concepts::SortAxis auto axis, auto compare)
-        requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(data)>>
+        requires concepts::ComparatorForView<decltype(compare), decltype(data)>
     {
         constexpr unsigned axisIndex = internal::AxisIndex<std::remove_cvref_t<decltype(axis)>>::value;
         internal::withResolvedExecutor(
@@ -144,7 +144,7 @@ namespace alpaka::sort::onHost
         alpaka::concepts::Executor auto const exec,
         concepts::SortView auto& data,
         concepts::SortAxis auto axis,
-        auto compare) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(data)>>
+        auto compare) requires concepts::ComparatorForView<decltype(compare), decltype(data)>
     {
         constexpr unsigned axisIndex = internal::AxisIndex<std::remove_cvref_t<decltype(axis)>>::value;
         internal::withResolvedExecutor(
@@ -189,10 +189,10 @@ namespace alpaka::sort::onHost
      * ``Less``.
      */
     void sort(auto& queue, concepts::SortView auto& data, auto compare)
-        requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(data)>>
+        requires concepts::ComparatorForView<decltype(compare), decltype(data)>
     {
         static_assert(
-            internal::rank_v<decltype(data)> == 1u,
+            alpaka::trait::getDim_v<std::remove_cvref_t<decltype(data)>> == 1u,
             "alpaka::sort::onHost::sort requires a one-dimensional view; use sortAll or sortAlong for "
             "multidimensional views.");
         sortAll(queue, data, compare);
@@ -223,10 +223,10 @@ namespace alpaka::sort::onHost
      * ``Less``.
      */
     void sort(auto& queue, alpaka::concepts::Executor auto const exec, concepts::SortView auto& data, auto compare)
-        requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(data)>>
+        requires concepts::ComparatorForView<decltype(compare), decltype(data)>
     {
         static_assert(
-            internal::rank_v<decltype(data)> == 1u,
+            alpaka::trait::getDim_v<std::remove_cvref_t<decltype(data)>> == 1u,
             "alpaka::sort::onHost::sort requires a one-dimensional view; use sortAll or sortAlong for "
             "multidimensional views.");
         sortAll(queue, exec, data, compare);
@@ -255,7 +255,7 @@ namespace alpaka::sort::onHost
      * ``Less``.
      */
     void stableSortAll(auto& queue, concepts::SortView auto& data, auto compare)
-        requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(data)>>
+        requires concepts::ComparatorForView<decltype(compare), decltype(data)>
     {
         internal::withResolvedExecutor(
             queue,
@@ -290,7 +290,7 @@ namespace alpaka::sort::onHost
         auto& queue,
         alpaka::concepts::Executor auto const exec,
         concepts::SortView auto& data,
-        auto compare) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(data)>>
+        auto compare) requires concepts::ComparatorForView<decltype(compare), decltype(data)>
     {
         internal::withResolvedExecutor(
             queue,
@@ -323,7 +323,7 @@ namespace alpaka::sort::onHost
      * ``Less``.
      */
     void stableSortAlong(auto& queue, concepts::SortView auto& data, concepts::SortAxis auto axis, auto compare)
-        requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(data)>>
+        requires concepts::ComparatorForView<decltype(compare), decltype(data)>
     {
         constexpr unsigned axisIndex = internal::AxisIndex<std::remove_cvref_t<decltype(axis)>>::value;
         internal::withResolvedExecutor(
@@ -367,7 +367,7 @@ namespace alpaka::sort::onHost
         alpaka::concepts::Executor auto const exec,
         concepts::SortView auto& data,
         concepts::SortAxis auto axis,
-        auto compare) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(data)>>
+        auto compare) requires concepts::ComparatorForView<decltype(compare), decltype(data)>
     {
         constexpr unsigned axisIndex = internal::AxisIndex<std::remove_cvref_t<decltype(axis)>>::value;
         internal::withResolvedExecutor(
@@ -412,10 +412,10 @@ namespace alpaka::sort::onHost
      * ``Less``.
      */
     void stableSort(auto& queue, concepts::SortView auto& data, auto compare)
-        requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(data)>>
+        requires concepts::ComparatorForView<decltype(compare), decltype(data)>
     {
         static_assert(
-            internal::rank_v<decltype(data)> == 1u,
+            alpaka::trait::getDim_v<std::remove_cvref_t<decltype(data)>> == 1u,
             "alpaka::sort::onHost::stableSort requires a one-dimensional view; use stableSortAll or "
             "stableSortAlong for multidimensional views.");
         stableSortAll(queue, data, compare);
@@ -449,10 +449,10 @@ namespace alpaka::sort::onHost
         auto& queue,
         alpaka::concepts::Executor auto const exec,
         concepts::SortView auto& data,
-        auto compare) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(data)>>
+        auto compare) requires concepts::ComparatorForView<decltype(compare), decltype(data)>
     {
         static_assert(
-            internal::rank_v<decltype(data)> == 1u,
+            alpaka::trait::getDim_v<std::remove_cvref_t<decltype(data)>> == 1u,
             "alpaka::sort::onHost::stableSort requires a one-dimensional view; use stableSortAll or "
             "stableSortAlong for multidimensional views.");
         stableSortAll(queue, exec, data, compare);
@@ -485,7 +485,7 @@ namespace alpaka::sort::onHost
      * @param compare comparator used to order the keys; the comparator-free overload of this function uses ``Less``.
      */
     void sortByKeyAll(auto& queue, concepts::SortView auto& keys, concepts::SortView auto& values, auto compare)
-        requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+        requires concepts::ComparatorForView<decltype(compare), decltype(keys)>
     {
         internal::withResolvedExecutor(
             queue,
@@ -528,7 +528,7 @@ namespace alpaka::sort::onHost
         alpaka::concepts::Executor auto const exec,
         concepts::SortView auto& keys,
         concepts::SortView auto& values,
-        auto compare) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+        auto compare) requires concepts::ComparatorForView<decltype(compare), decltype(keys)>
     {
         internal::withResolvedExecutor(
             queue,
@@ -576,7 +576,7 @@ namespace alpaka::sort::onHost
         concepts::SortView auto& keys,
         concepts::SortView auto& values,
         concepts::SortAxis auto axis,
-        auto compare) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+        auto compare) requires concepts::ComparatorForView<decltype(compare), decltype(keys)>
     {
         constexpr unsigned axisIndex = internal::AxisIndex<std::remove_cvref_t<decltype(axis)>>::value;
         internal::withResolvedExecutor(
@@ -627,7 +627,7 @@ namespace alpaka::sort::onHost
         concepts::SortView auto& keys,
         concepts::SortView auto& values,
         concepts::SortAxis auto axis,
-        auto compare) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+        auto compare) requires concepts::ComparatorForView<decltype(compare), decltype(keys)>
     {
         constexpr unsigned axisIndex = internal::AxisIndex<std::remove_cvref_t<decltype(axis)>>::value;
         internal::withResolvedExecutor(
@@ -675,10 +675,11 @@ namespace alpaka::sort::onHost
      * @param compare comparator used to order the keys; the comparator-free overload of this function uses ``Less``.
      */
     void sortByKey(auto& queue, concepts::SortView auto& keys, concepts::SortView auto& values, auto compare)
-        requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+        requires concepts::ComparatorForView<decltype(compare), decltype(keys)>
     {
         static_assert(
-            internal::rank_v<decltype(keys)> == 1u && internal::rank_v<decltype(values)> == 1u,
+            alpaka::trait::getDim_v<std::remove_cvref_t<decltype(keys)>> == 1u
+                && alpaka::trait::getDim_v<std::remove_cvref_t<decltype(values)>> == 1u,
             "alpaka::sort::onHost::sortByKey requires one-dimensional views; use sortByKeyAll or sortByKeyAlong "
             "for multidimensional views.");
         sortByKeyAll(queue, keys, values, compare);
@@ -714,10 +715,11 @@ namespace alpaka::sort::onHost
         alpaka::concepts::Executor auto const exec,
         concepts::SortView auto& keys,
         concepts::SortView auto& values,
-        auto compare) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+        auto compare) requires concepts::ComparatorForView<decltype(compare), decltype(keys)>
     {
         static_assert(
-            internal::rank_v<decltype(keys)> == 1u && internal::rank_v<decltype(values)> == 1u,
+            alpaka::trait::getDim_v<std::remove_cvref_t<decltype(keys)>> == 1u
+                && alpaka::trait::getDim_v<std::remove_cvref_t<decltype(values)>> == 1u,
             "alpaka::sort::onHost::sortByKey requires one-dimensional views; use sortByKeyAll or sortByKeyAlong "
             "for multidimensional views.");
         sortByKeyAll(queue, exec, keys, values, compare);
@@ -752,7 +754,7 @@ namespace alpaka::sort::onHost
      * @param compare comparator used to order the keys; the comparator-free overload of this function uses ``Less``.
      */
     void stableSortByKeyAll(auto& queue, concepts::SortView auto& keys, concepts::SortView auto& values, auto compare)
-        requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+        requires concepts::ComparatorForView<decltype(compare), decltype(keys)>
     {
         internal::withResolvedExecutor(
             queue,
@@ -797,7 +799,7 @@ namespace alpaka::sort::onHost
         alpaka::concepts::Executor auto const exec,
         concepts::SortView auto& keys,
         concepts::SortView auto& values,
-        auto compare) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+        auto compare) requires concepts::ComparatorForView<decltype(compare), decltype(keys)>
     {
         internal::withResolvedExecutor(
             queue,
@@ -847,7 +849,7 @@ namespace alpaka::sort::onHost
         concepts::SortView auto& keys,
         concepts::SortView auto& values,
         concepts::SortAxis auto axis,
-        auto compare) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+        auto compare) requires concepts::ComparatorForView<decltype(compare), decltype(keys)>
     {
         constexpr unsigned axisIndex = internal::AxisIndex<std::remove_cvref_t<decltype(axis)>>::value;
         internal::withResolvedExecutor(
@@ -900,7 +902,7 @@ namespace alpaka::sort::onHost
         concepts::SortView auto& keys,
         concepts::SortView auto& values,
         concepts::SortAxis auto axis,
-        auto compare) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+        auto compare) requires concepts::ComparatorForView<decltype(compare), decltype(keys)>
     {
         constexpr unsigned axisIndex = internal::AxisIndex<std::remove_cvref_t<decltype(axis)>>::value;
         internal::withResolvedExecutor(
@@ -949,10 +951,11 @@ namespace alpaka::sort::onHost
      * @param compare comparator used to order the keys; the comparator-free overload of this function uses ``Less``.
      */
     void stableSortByKey(auto& queue, concepts::SortView auto& keys, concepts::SortView auto& values, auto compare)
-        requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+        requires concepts::ComparatorForView<decltype(compare), decltype(keys)>
     {
         static_assert(
-            internal::rank_v<decltype(keys)> == 1u && internal::rank_v<decltype(values)> == 1u,
+            alpaka::trait::getDim_v<std::remove_cvref_t<decltype(keys)>> == 1u
+                && alpaka::trait::getDim_v<std::remove_cvref_t<decltype(values)>> == 1u,
             "alpaka::sort::onHost::stableSortByKey requires one-dimensional views; use stableSortByKeyAll or "
             "stableSortByKeyAlong for multidimensional views.");
         stableSortByKeyAll(queue, keys, values, compare);
@@ -988,10 +991,11 @@ namespace alpaka::sort::onHost
         alpaka::concepts::Executor auto const exec,
         concepts::SortView auto& keys,
         concepts::SortView auto& values,
-        auto compare) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+        auto compare) requires concepts::ComparatorForView<decltype(compare), decltype(keys)>
     {
         static_assert(
-            internal::rank_v<decltype(keys)> == 1u && internal::rank_v<decltype(values)> == 1u,
+            alpaka::trait::getDim_v<std::remove_cvref_t<decltype(keys)>> == 1u
+                && alpaka::trait::getDim_v<std::remove_cvref_t<decltype(values)>> == 1u,
             "alpaka::sort::onHost::stableSortByKey requires one-dimensional views; use stableSortByKeyAll or "
             "stableSortByKeyAlong for multidimensional views.");
         stableSortByKeyAll(queue, exec, keys, values, compare);
@@ -1029,7 +1033,7 @@ namespace alpaka::sort::onHost
      * @param compare comparator used to order the keys; the comparator-free overload of this function uses ``Less``.
      */
     void argsortAll(auto& queue, concepts::SortView auto const& keys, concepts::SortView auto& indices, auto compare)
-        requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+        requires concepts::ComparatorForView<decltype(compare), decltype(keys)>
     {
         internal::withResolvedExecutor(
             queue,
@@ -1072,7 +1076,7 @@ namespace alpaka::sort::onHost
         alpaka::concepts::Executor auto const exec,
         concepts::SortView auto const& keys,
         concepts::SortView auto& indices,
-        auto compare) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+        auto compare) requires concepts::ComparatorForView<decltype(compare), decltype(keys)>
     {
         internal::withResolvedExecutor(
             queue,
@@ -1121,7 +1125,7 @@ namespace alpaka::sort::onHost
         concepts::SortView auto const& keys,
         concepts::SortView auto& indices,
         concepts::SortAxis auto axis,
-        auto compare) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+        auto compare) requires concepts::ComparatorForView<decltype(compare), decltype(keys)>
     {
         constexpr unsigned axisIndex = internal::AxisIndex<std::remove_cvref_t<decltype(axis)>>::value;
         internal::withResolvedExecutor(
@@ -1174,7 +1178,7 @@ namespace alpaka::sort::onHost
         concepts::SortView auto const& keys,
         concepts::SortView auto& indices,
         concepts::SortAxis auto axis,
-        auto compare) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+        auto compare) requires concepts::ComparatorForView<decltype(compare), decltype(keys)>
     {
         constexpr unsigned axisIndex = internal::AxisIndex<std::remove_cvref_t<decltype(axis)>>::value;
         internal::withResolvedExecutor(
@@ -1224,10 +1228,11 @@ namespace alpaka::sort::onHost
      * @param compare comparator used to order the keys; the comparator-free overload of this function uses ``Less``.
      */
     void argsort(auto& queue, concepts::SortView auto const& keys, concepts::SortView auto& indices, auto compare)
-        requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+        requires concepts::ComparatorForView<decltype(compare), decltype(keys)>
     {
         static_assert(
-            internal::rank_v<decltype(keys)> == 1u && internal::rank_v<decltype(indices)> == 1u,
+            alpaka::trait::getDim_v<std::remove_cvref_t<decltype(keys)>> == 1u
+                && alpaka::trait::getDim_v<std::remove_cvref_t<decltype(indices)>> == 1u,
             "alpaka::sort::onHost::argsort requires one-dimensional views; use argsortAll or argsortAlong for "
             "multidimensional views.");
         argsortAll(queue, keys, indices, compare);
@@ -1265,10 +1270,11 @@ namespace alpaka::sort::onHost
         alpaka::concepts::Executor auto const exec,
         concepts::SortView auto const& keys,
         concepts::SortView auto& indices,
-        auto compare) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+        auto compare) requires concepts::ComparatorForView<decltype(compare), decltype(keys)>
     {
         static_assert(
-            internal::rank_v<decltype(keys)> == 1u && internal::rank_v<decltype(indices)> == 1u,
+            alpaka::trait::getDim_v<std::remove_cvref_t<decltype(keys)>> == 1u
+                && alpaka::trait::getDim_v<std::remove_cvref_t<decltype(indices)>> == 1u,
             "alpaka::sort::onHost::argsort requires one-dimensional views; use argsortAll or argsortAlong for "
             "multidimensional views.");
         argsortAll(queue, exec, keys, indices, compare);
@@ -1306,7 +1312,7 @@ namespace alpaka::sort::onHost
         auto& queue,
         concepts::SortView auto const& keys,
         concepts::SortView auto& indices,
-        auto compare) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+        auto compare) requires concepts::ComparatorForView<decltype(compare), decltype(keys)>
     {
         internal::withResolvedExecutor(
             queue,
@@ -1349,7 +1355,7 @@ namespace alpaka::sort::onHost
         alpaka::concepts::Executor auto const exec,
         concepts::SortView auto const& keys,
         concepts::SortView auto& indices,
-        auto compare) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+        auto compare) requires concepts::ComparatorForView<decltype(compare), decltype(keys)>
     {
         internal::withResolvedExecutor(
             queue,
@@ -1398,7 +1404,7 @@ namespace alpaka::sort::onHost
         concepts::SortView auto const& keys,
         concepts::SortView auto& indices,
         concepts::SortAxis auto axis,
-        auto compare) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+        auto compare) requires concepts::ComparatorForView<decltype(compare), decltype(keys)>
     {
         constexpr unsigned axisIndex = internal::AxisIndex<std::remove_cvref_t<decltype(axis)>>::value;
         internal::withResolvedExecutor(
@@ -1451,7 +1457,7 @@ namespace alpaka::sort::onHost
         concepts::SortView auto const& keys,
         concepts::SortView auto& indices,
         concepts::SortAxis auto axis,
-        auto compare) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+        auto compare) requires concepts::ComparatorForView<decltype(compare), decltype(keys)>
     {
         constexpr unsigned axisIndex = internal::AxisIndex<std::remove_cvref_t<decltype(axis)>>::value;
         internal::withResolvedExecutor(
@@ -1504,10 +1510,11 @@ namespace alpaka::sort::onHost
         auto& queue,
         concepts::SortView auto const& keys,
         concepts::SortView auto& indices,
-        auto compare) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+        auto compare) requires concepts::ComparatorForView<decltype(compare), decltype(keys)>
     {
         static_assert(
-            internal::rank_v<decltype(keys)> == 1u && internal::rank_v<decltype(indices)> == 1u,
+            alpaka::trait::getDim_v<std::remove_cvref_t<decltype(keys)>> == 1u
+                && alpaka::trait::getDim_v<std::remove_cvref_t<decltype(indices)>> == 1u,
             "alpaka::sort::onHost::stableArgsort requires one-dimensional views; use stableArgsortAll or "
             "stableArgsortAlong for multidimensional views.");
         stableArgsortAll(queue, keys, indices, compare);
@@ -1545,10 +1552,11 @@ namespace alpaka::sort::onHost
         alpaka::concepts::Executor auto const exec,
         concepts::SortView auto const& keys,
         concepts::SortView auto& indices,
-        auto compare) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+        auto compare) requires concepts::ComparatorForView<decltype(compare), decltype(keys)>
     {
         static_assert(
-            internal::rank_v<decltype(keys)> == 1u && internal::rank_v<decltype(indices)> == 1u,
+            alpaka::trait::getDim_v<std::remove_cvref_t<decltype(keys)>> == 1u
+                && alpaka::trait::getDim_v<std::remove_cvref_t<decltype(indices)>> == 1u,
             "alpaka::sort::onHost::stableArgsort requires one-dimensional views; use stableArgsortAll or "
             "stableArgsortAlong for multidimensional views.");
         stableArgsortAll(queue, exec, keys, indices, compare);
