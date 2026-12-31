@@ -181,25 +181,19 @@ namespace alpaka::sort::internal
     template<Access T_Access, typename T_View>
     [[nodiscard]] auto makeViewDescriptor(T_View&& view, char const* opName, char const* operandName)
         -> ViewDescriptor<
-            std::conditional_t<
-                T_Access == Access::writable,
-                detail::Value_t<T_View>,
-                std::add_const_t<detail::Value_t<T_View>>>,
-            detail::rank_v<T_View>>
+            std::conditional_t<T_Access == Access::writable, Value_t<T_View>, std::add_const_t<Value_t<T_View>>>,
+            rank_v<T_View>>
     {
-        constexpr size_t rank = detail::rank_v<T_View>;
+        constexpr size_t rank = rank_v<T_View>;
         using Desc = ViewDescriptor<
-            std::conditional_t<
-                T_Access == Access::writable,
-                detail::Value_t<T_View>,
-                std::add_const_t<detail::Value_t<T_View>>>,
+            std::conditional_t<T_Access == Access::writable, Value_t<T_View>, std::add_const_t<Value_t<T_View>>>,
             rank>;
         using Element = typename Desc::element_type;
         using Value = typename Desc::value_type;
 
         static_assert(rank >= 1u, "alpaka::sort: zero-dimensional views are not supported.");
         static_assert(
-            T_Access != Access::writable || !std::is_const_v<detail::Value_t<T_View>>,
+            T_Access != Access::writable || !std::is_const_v<Value_t<T_View>>,
             "alpaka::sort: writable sorting operands must have a non-const element type.");
 
         auto extentsVec = alpaka::onHost::getExtents(view);

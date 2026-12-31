@@ -44,14 +44,14 @@ namespace
     };
 
     static_assert(!std::is_trivially_copyable_v<NonTrivialElement>);
-    static_assert(!alpaka::sort::detail::SortElement<NonTrivialElement>);
-    static_assert(alpaka::sort::detail::SortCompare<alpaka::sort::Less, NonTrivialElement>);
-    static_assert(alpaka::sort::detail::SortElement<int>);
-    static_assert(alpaka::sort::detail::SortIndex<uint32_t>);
-    static_assert(alpaka::sort::detail::SortIndex<alpaka::sort::DefaultIndex>);
-    static_assert(alpaka::sort::detail::SortCompare<HostComparator, int>);
-    static_assert(alpaka::sort::detail::SortCompare<alpaka::sort::Less, int>);
-    static_assert(alpaka::sort::detail::SortCompare<alpaka::sort::Greater, int>);
+    static_assert(!alpaka::sort::internal::SortElement<NonTrivialElement>);
+    static_assert(alpaka::sort::internal::SortCompare<alpaka::sort::Less, NonTrivialElement>);
+    static_assert(alpaka::sort::internal::SortElement<int>);
+    static_assert(alpaka::sort::internal::SortIndex<uint32_t>);
+    static_assert(alpaka::sort::internal::SortIndex<alpaka::sort::DefaultIndex>);
+    static_assert(alpaka::sort::internal::SortCompare<HostComparator, int>);
+    static_assert(alpaka::sort::internal::SortCompare<alpaka::sort::Less, int>);
+    static_assert(alpaka::sort::internal::SortCompare<alpaka::sort::Greater, int>);
 } // namespace
 
 TEST_CASE("sort compile contracts accept valid public calls", "[unit][sort][compile-contracts]")

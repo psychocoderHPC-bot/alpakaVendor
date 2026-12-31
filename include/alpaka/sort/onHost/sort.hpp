@@ -93,15 +93,15 @@ namespace alpaka::sort::internal
         char const* opName)
     {
         static_assert(
-            detail::SortElement<detail::Element_t<T_View>>,
+            SortElement<Element_t<T_View>>,
             "alpaka::sort: sorting requires trivially copyable element types; non-trivial host-only types are not "
             "supported.");
         static_assert(
-            !std::is_const_v<detail::Value_t<T_View>>,
+            !std::is_const_v<Value_t<T_View>>,
             "alpaka::sort: sortAll requires a writable view (element type must not be const).");
-        static_assert(!detail::SortView<T_Compare>, "alpaka::sort: comparator must not be a view.");
+        static_assert(!SortView<T_Compare>, "alpaka::sort: comparator must not be a view.");
 
-        constexpr size_t rank = detail::rank_v<T_View>;
+        constexpr size_t rank = rank_v<T_View>;
         if constexpr(rank == 0u)
         {
             fail(opName, "zero-dimensional views are not supported.");
@@ -135,15 +135,15 @@ namespace alpaka::sort::internal
         char const* opName)
     {
         static_assert(
-            detail::SortElement<detail::Element_t<T_View>>,
+            SortElement<Element_t<T_View>>,
             "alpaka::sort: sorting requires trivially copyable element types; non-trivial host-only types are not "
             "supported.");
         static_assert(
-            !std::is_const_v<detail::Value_t<T_View>>,
+            !std::is_const_v<Value_t<T_View>>,
             "alpaka::sort: sortAlong requires a writable view (element type must not be const).");
-        static_assert(!detail::SortView<T_Compare>, "alpaka::sort: comparator must not be a view.");
+        static_assert(!SortView<T_Compare>, "alpaka::sort: comparator must not be a view.");
 
-        constexpr size_t rank = detail::rank_v<T_View>;
+        constexpr size_t rank = rank_v<T_View>;
         if constexpr(rank == 0u)
         {
             fail(opName, "zero-dimensional views are not supported.");
@@ -183,17 +183,17 @@ namespace alpaka::sort::internal
         char const* opName)
     {
         static_assert(
-            detail::rank_v<T_Keys> == detail::rank_v<T_Values>,
+            rank_v<T_Keys> == rank_v<T_Values>,
             "alpaka::sort: keys and values views must have the same rank.");
         static_assert(
-            detail::SortElement<detail::Element_t<T_Keys>> && detail::SortElement<detail::Element_t<T_Values>>,
+            SortElement<Element_t<T_Keys>> && SortElement<Element_t<T_Values>>,
             "alpaka::sort: sortByKey requires trivially copyable key and value element types.");
         static_assert(
-            !std::is_const_v<detail::Value_t<T_Keys>> && !std::is_const_v<detail::Value_t<T_Values>>,
+            !std::is_const_v<Value_t<T_Keys>> && !std::is_const_v<Value_t<T_Values>>,
             "alpaka::sort: sortByKey requires writable keys and values views (element types must not be const).");
-        static_assert(!detail::SortView<T_Compare>, "alpaka::sort: comparator must not be a view.");
+        static_assert(!SortView<T_Compare>, "alpaka::sort: comparator must not be a view.");
 
-        constexpr size_t rank = detail::rank_v<T_Keys>;
+        constexpr size_t rank = rank_v<T_Keys>;
         if constexpr(rank == 0u)
         {
             fail(opName, "zero-dimensional views are not supported.");
@@ -239,17 +239,17 @@ namespace alpaka::sort::internal
         char const* opName)
     {
         static_assert(
-            detail::rank_v<T_Keys> == detail::rank_v<T_Values>,
+            rank_v<T_Keys> == rank_v<T_Values>,
             "alpaka::sort: keys and values views must have the same rank.");
         static_assert(
-            detail::SortElement<detail::Element_t<T_Keys>> && detail::SortElement<detail::Element_t<T_Values>>,
+            SortElement<Element_t<T_Keys>> && SortElement<Element_t<T_Values>>,
             "alpaka::sort: sortByKey requires trivially copyable key and value element types.");
         static_assert(
-            !std::is_const_v<detail::Value_t<T_Keys>> && !std::is_const_v<detail::Value_t<T_Values>>,
+            !std::is_const_v<Value_t<T_Keys>> && !std::is_const_v<Value_t<T_Values>>,
             "alpaka::sort: sortByKey requires writable keys and values views (element types must not be const).");
-        static_assert(!detail::SortView<T_Compare>, "alpaka::sort: comparator must not be a view.");
+        static_assert(!SortView<T_Compare>, "alpaka::sort: comparator must not be a view.");
 
-        constexpr size_t rank = detail::rank_v<T_Keys>;
+        constexpr size_t rank = rank_v<T_Keys>;
         if constexpr(rank == 0u)
         {
             fail(opName, "zero-dimensional views are not supported.");
@@ -299,23 +299,23 @@ namespace alpaka::sort::internal
         char const* opName)
     {
         static_assert(
-            detail::rank_v<T_Keys> == detail::rank_v<T_Indices>,
+            rank_v<T_Keys> == rank_v<T_Indices>,
             "alpaka::sort: keys and indices views must have the same rank.");
         static_assert(
-            detail::SortElement<detail::Element_t<T_Keys>>,
+            SortElement<Element_t<T_Keys>>,
             "alpaka::sort: argsort requires trivially copyable key element types.");
         static_assert(
-            detail::SortIndex<detail::Element_t<T_Indices>>,
+            SortIndex<Element_t<T_Indices>>,
             "alpaka::sort: argsort requires indices with a non-bool integral element type.");
         static_assert(
-            !std::is_const_v<detail::Value_t<T_Indices>>,
+            !std::is_const_v<Value_t<T_Indices>>,
             "alpaka::sort: argsort requires writable indices (element type must not be const).");
         static_assert(
-            sizeof(detail::Element_t<T_Indices>) <= sizeof(uint64_t),
+            sizeof(Element_t<T_Indices>) <= sizeof(uint64_t),
             "alpaka::sort: index types wider than 64 bits are not supported.");
-        static_assert(!detail::SortView<T_Compare>, "alpaka::sort: comparator must not be a view.");
+        static_assert(!SortView<T_Compare>, "alpaka::sort: comparator must not be a view.");
 
-        constexpr size_t rank = detail::rank_v<T_Keys>;
+        constexpr size_t rank = rank_v<T_Keys>;
         if constexpr(rank == 0u)
         {
             fail(opName, "zero-dimensional views are not supported.");
@@ -326,9 +326,7 @@ namespace alpaka::sort::internal
             auto indexDescriptor = makeViewDescriptor<Access::writable>(indices, opName, "indices");
             validateSameShape(keyDescriptor, "keys", indexDescriptor, "indices", opName);
             if(keyDescriptor.count > 0u)
-                validateIndexRange<detail::Element_t<T_Indices>>(
-                    static_cast<uint64_t>(keyDescriptor.count - 1u),
-                    opName);
+                validateIndexRange<Element_t<T_Indices>>(static_cast<uint64_t>(keyDescriptor.count - 1u), opName);
             validateNoOperandOverlap(
                 keyDescriptor,
                 indexDescriptor,
@@ -365,23 +363,23 @@ namespace alpaka::sort::internal
         char const* opName)
     {
         static_assert(
-            detail::rank_v<T_Keys> == detail::rank_v<T_Indices>,
+            rank_v<T_Keys> == rank_v<T_Indices>,
             "alpaka::sort: keys and indices views must have the same rank.");
         static_assert(
-            detail::SortElement<detail::Element_t<T_Keys>>,
+            SortElement<Element_t<T_Keys>>,
             "alpaka::sort: argsort requires trivially copyable key element types.");
         static_assert(
-            detail::SortIndex<detail::Element_t<T_Indices>>,
+            SortIndex<Element_t<T_Indices>>,
             "alpaka::sort: argsort requires indices with a non-bool integral element type.");
         static_assert(
-            !std::is_const_v<detail::Value_t<T_Indices>>,
+            !std::is_const_v<Value_t<T_Indices>>,
             "alpaka::sort: argsort requires writable indices (element type must not be const).");
         static_assert(
-            sizeof(detail::Element_t<T_Indices>) <= sizeof(uint64_t),
+            sizeof(Element_t<T_Indices>) <= sizeof(uint64_t),
             "alpaka::sort: index types wider than 64 bits are not supported.");
-        static_assert(!detail::SortView<T_Compare>, "alpaka::sort: comparator must not be a view.");
+        static_assert(!SortView<T_Compare>, "alpaka::sort: comparator must not be a view.");
 
-        constexpr size_t rank = detail::rank_v<T_Keys>;
+        constexpr size_t rank = rank_v<T_Keys>;
         if constexpr(rank == 0u)
         {
             fail(opName, "zero-dimensional views are not supported.");
@@ -399,9 +397,7 @@ namespace alpaka::sort::internal
             if(keyDescriptor.count > 0u)
             {
                 auto const geometry = sliceGeometry<T_Axis>(keyDescriptor);
-                validateIndexRange<detail::Element_t<T_Indices>>(
-                    static_cast<uint64_t>(geometry.sliceLength - 1u),
-                    opName);
+                validateIndexRange<Element_t<T_Indices>>(static_cast<uint64_t>(geometry.sliceLength - 1u), opName);
             }
             validateNoOperandOverlap(
                 keyDescriptor,
@@ -429,9 +425,17 @@ namespace alpaka::sort::onHost
     // sort / stableSort
     // ------------------------------------------------------------------------
 
-    template<detail::SortView T_Data, typename T_Compare = Less>
-    requires detail::SortCompare<T_Compare, detail::Element_t<T_Data>>
-    void sortAll(auto& queue, T_Data& data, T_Compare compare = Less{})
+    /**
+     * @brief Unstable in-place sort of all elements of a view.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param data view to sort in place.
+     * @param compare comparator used to order elements; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid views or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void sortAll(auto& queue, internal::SortView auto& data, auto compare = Less{})
+        requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(data)>>
     {
         internal::withResolvedExecutor(
             queue,
@@ -440,10 +444,21 @@ namespace alpaka::sort::onHost
             { internal::runSortAll<internal::Stability::unstable>(queue, resolvedExec, data, compare, "sortAll"); });
     }
 
-    template<typename T_Exec, detail::SortView T_Data, typename T_Compare = Less>
-    requires alpaka::concepts::Executor<std::remove_cvref_t<T_Exec>>
-             && detail::SortCompare<T_Compare, detail::Element_t<T_Data>>
-    void sortAll(auto& queue, T_Exec const exec, T_Data& data, T_Compare compare = Less{})
+    /**
+     * @brief Unstable in-place sort of all elements of a view.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param exec executor tag that selects the sorting backend.
+     * @param data view to sort in place.
+     * @param compare comparator used to order elements; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid views or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void sortAll(
+        auto& queue,
+        alpaka::concepts::Executor auto const exec,
+        internal::SortView auto& data,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(data)>>
     {
         internal::withResolvedExecutor(
             queue,
@@ -452,16 +467,26 @@ namespace alpaka::sort::onHost
             { internal::runSortAll<internal::Stability::unstable>(queue, resolvedExec, data, compare, "sortAll"); });
     }
 
-    template<unsigned T_Axis, detail::SortView T_Data, typename T_Compare = Less>
-    requires detail::SortCompare<T_Compare, detail::Element_t<T_Data>>
-    void sortAlong(auto& queue, T_Data& data, Axis<T_Axis>, T_Compare compare = Less{})
+    /**
+     * @brief Unstable in-place sort of every slice along @p axis.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param data view to sort in place.
+     * @param axis compile-time ``alpaka::sort::Axis<I>`` selecting the slice axis.
+     * @param compare comparator used to order elements; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid views, out-of-range @p axis, or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void sortAlong(auto& queue, internal::SortView auto& data, internal::SortAxis auto axis, auto compare = Less{})
+        requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(data)>>
     {
+        constexpr unsigned axisIndex = internal::AxisIndex<std::remove_cvref_t<decltype(axis)>>::value;
         internal::withResolvedExecutor(
             queue,
             alpaka::onHost::defaultExecutor(queue.getDevice()),
             [&](auto const resolvedExec)
             {
-                internal::runSortAlong<T_Axis, internal::Stability::unstable>(
+                internal::runSortAlong<axisIndex, internal::Stability::unstable>(
                     queue,
                     resolvedExec,
                     data,
@@ -470,17 +495,31 @@ namespace alpaka::sort::onHost
             });
     }
 
-    template<unsigned T_Axis, typename T_Exec, detail::SortView T_Data, typename T_Compare = Less>
-    requires alpaka::concepts::Executor<std::remove_cvref_t<T_Exec>>
-             && detail::SortCompare<T_Compare, detail::Element_t<T_Data>>
-    void sortAlong(auto& queue, T_Exec const exec, T_Data& data, Axis<T_Axis>, T_Compare compare = Less{})
+    /**
+     * @brief Unstable in-place sort of every slice along @p axis.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param exec executor tag that selects the sorting backend.
+     * @param data view to sort in place.
+     * @param axis compile-time ``alpaka::sort::Axis<I>`` selecting the slice axis.
+     * @param compare comparator used to order elements; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid views, out-of-range @p axis, or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void sortAlong(
+        auto& queue,
+        alpaka::concepts::Executor auto const exec,
+        internal::SortView auto& data,
+        internal::SortAxis auto axis,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(data)>>
     {
+        constexpr unsigned axisIndex = internal::AxisIndex<std::remove_cvref_t<decltype(axis)>>::value;
         internal::withResolvedExecutor(
             queue,
             exec,
             [&](auto const resolvedExec)
             {
-                internal::runSortAlong<T_Axis, internal::Stability::unstable>(
+                internal::runSortAlong<axisIndex, internal::Stability::unstable>(
                     queue,
                     resolvedExec,
                     data,
@@ -489,32 +528,63 @@ namespace alpaka::sort::onHost
             });
     }
 
-    template<detail::SortView T_Data, typename T_Compare = Less>
-    requires detail::SortCompare<T_Compare, detail::Element_t<T_Data>>
-    void sort(auto& queue, T_Data& data, T_Compare compare = Less{})
+    /**
+     * @brief Unstable in-place sort of a one-dimensional view.
+     *
+     * Requires rank 1 and delegates to ``sortAll``.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param data one-dimensional view to sort in place.
+     * @param compare comparator used to order elements; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid views or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void sort(auto& queue, internal::SortView auto& data, auto compare = Less{})
+        requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(data)>>
     {
         static_assert(
-            detail::rank_v<T_Data> == 1u,
+            internal::rank_v<decltype(data)> == 1u,
             "alpaka::sort::onHost::sort requires a one-dimensional view; use sortAll or sortAlong for "
             "multidimensional views.");
         sortAll(queue, data, compare);
     }
 
-    template<typename T_Exec, detail::SortView T_Data, typename T_Compare = Less>
-    requires alpaka::concepts::Executor<std::remove_cvref_t<T_Exec>>
-             && detail::SortCompare<T_Compare, detail::Element_t<T_Data>>
-    void sort(auto& queue, T_Exec const exec, T_Data& data, T_Compare compare = Less{})
+    /**
+     * @brief Unstable in-place sort of a one-dimensional view.
+     *
+     * Requires rank 1 and delegates to ``sortAll``.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param exec executor tag that selects the sorting backend.
+     * @param data one-dimensional view to sort in place.
+     * @param compare comparator used to order elements; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid views or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void sort(
+        auto& queue,
+        alpaka::concepts::Executor auto const exec,
+        internal::SortView auto& data,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(data)>>
     {
         static_assert(
-            detail::rank_v<T_Data> == 1u,
+            internal::rank_v<decltype(data)> == 1u,
             "alpaka::sort::onHost::sort requires a one-dimensional view; use sortAll or sortAlong for "
             "multidimensional views.");
         sortAll(queue, exec, data, compare);
     }
 
-    template<detail::SortView T_Data, typename T_Compare = Less>
-    requires detail::SortCompare<T_Compare, detail::Element_t<T_Data>>
-    void stableSortAll(auto& queue, T_Data& data, T_Compare compare = Less{})
+    /**
+     * @brief Stable in-place sort of all elements of a view, preserving the relative order of equivalent keys.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param data view to sort in place.
+     * @param compare comparator used to order elements; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid views or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void stableSortAll(auto& queue, internal::SortView auto& data, auto compare = Less{})
+        requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(data)>>
     {
         internal::withResolvedExecutor(
             queue,
@@ -525,10 +595,21 @@ namespace alpaka::sort::onHost
             });
     }
 
-    template<typename T_Exec, detail::SortView T_Data, typename T_Compare = Less>
-    requires alpaka::concepts::Executor<std::remove_cvref_t<T_Exec>>
-             && detail::SortCompare<T_Compare, detail::Element_t<T_Data>>
-    void stableSortAll(auto& queue, T_Exec const exec, T_Data& data, T_Compare compare = Less{})
+    /**
+     * @brief Stable in-place sort of all elements of a view, preserving the relative order of equivalent keys.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param exec executor tag that selects the sorting backend.
+     * @param data view to sort in place.
+     * @param compare comparator used to order elements; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid views or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void stableSortAll(
+        auto& queue,
+        alpaka::concepts::Executor auto const exec,
+        internal::SortView auto& data,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(data)>>
     {
         internal::withResolvedExecutor(
             queue,
@@ -539,16 +620,29 @@ namespace alpaka::sort::onHost
             });
     }
 
-    template<unsigned T_Axis, detail::SortView T_Data, typename T_Compare = Less>
-    requires detail::SortCompare<T_Compare, detail::Element_t<T_Data>>
-    void stableSortAlong(auto& queue, T_Data& data, Axis<T_Axis>, T_Compare compare = Less{})
+    /**
+     * @brief Stable in-place sort of every slice along @p axis, preserving the relative order of equivalent keys.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param data view to sort in place.
+     * @param axis compile-time ``alpaka::sort::Axis<I>`` selecting the slice axis.
+     * @param compare comparator used to order elements; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid views, out-of-range @p axis, or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void stableSortAlong(
+        auto& queue,
+        internal::SortView auto& data,
+        internal::SortAxis auto axis,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(data)>>
     {
+        constexpr unsigned axisIndex = internal::AxisIndex<std::remove_cvref_t<decltype(axis)>>::value;
         internal::withResolvedExecutor(
             queue,
             alpaka::onHost::defaultExecutor(queue.getDevice()),
             [&](auto const resolvedExec)
             {
-                internal::runSortAlong<T_Axis, internal::Stability::stable>(
+                internal::runSortAlong<axisIndex, internal::Stability::stable>(
                     queue,
                     resolvedExec,
                     data,
@@ -557,17 +651,31 @@ namespace alpaka::sort::onHost
             });
     }
 
-    template<unsigned T_Axis, typename T_Exec, detail::SortView T_Data, typename T_Compare = Less>
-    requires alpaka::concepts::Executor<std::remove_cvref_t<T_Exec>>
-             && detail::SortCompare<T_Compare, detail::Element_t<T_Data>>
-    void stableSortAlong(auto& queue, T_Exec const exec, T_Data& data, Axis<T_Axis>, T_Compare compare = Less{})
+    /**
+     * @brief Stable in-place sort of every slice along @p axis, preserving the relative order of equivalent keys.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param exec executor tag that selects the sorting backend.
+     * @param data view to sort in place.
+     * @param axis compile-time ``alpaka::sort::Axis<I>`` selecting the slice axis.
+     * @param compare comparator used to order elements; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid views, out-of-range @p axis, or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void stableSortAlong(
+        auto& queue,
+        alpaka::concepts::Executor auto const exec,
+        internal::SortView auto& data,
+        internal::SortAxis auto axis,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(data)>>
     {
+        constexpr unsigned axisIndex = internal::AxisIndex<std::remove_cvref_t<decltype(axis)>>::value;
         internal::withResolvedExecutor(
             queue,
             exec,
             [&](auto const resolvedExec)
             {
-                internal::runSortAlong<T_Axis, internal::Stability::stable>(
+                internal::runSortAlong<axisIndex, internal::Stability::stable>(
                     queue,
                     resolvedExec,
                     data,
@@ -576,24 +684,47 @@ namespace alpaka::sort::onHost
             });
     }
 
-    template<detail::SortView T_Data, typename T_Compare = Less>
-    requires detail::SortCompare<T_Compare, detail::Element_t<T_Data>>
-    void stableSort(auto& queue, T_Data& data, T_Compare compare = Less{})
+    /**
+     * @brief Stable in-place sort of a one-dimensional view, preserving the relative order of equivalent keys.
+     *
+     * Requires rank 1 and delegates to ``stableSortAll``.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param data one-dimensional view to sort in place.
+     * @param compare comparator used to order elements; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid views or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void stableSort(auto& queue, internal::SortView auto& data, auto compare = Less{})
+        requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(data)>>
     {
         static_assert(
-            detail::rank_v<T_Data> == 1u,
+            internal::rank_v<decltype(data)> == 1u,
             "alpaka::sort::onHost::stableSort requires a one-dimensional view; use stableSortAll or "
             "stableSortAlong for multidimensional views.");
         stableSortAll(queue, data, compare);
     }
 
-    template<typename T_Exec, detail::SortView T_Data, typename T_Compare = Less>
-    requires alpaka::concepts::Executor<std::remove_cvref_t<T_Exec>>
-             && detail::SortCompare<T_Compare, detail::Element_t<T_Data>>
-    void stableSort(auto& queue, T_Exec const exec, T_Data& data, T_Compare compare = Less{})
+    /**
+     * @brief Stable in-place sort of a one-dimensional view, preserving the relative order of equivalent keys.
+     *
+     * Requires rank 1 and delegates to ``stableSortAll``.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param exec executor tag that selects the sorting backend.
+     * @param data one-dimensional view to sort in place.
+     * @param compare comparator used to order elements; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid views or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void stableSort(
+        auto& queue,
+        alpaka::concepts::Executor auto const exec,
+        internal::SortView auto& data,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(data)>>
     {
         static_assert(
-            detail::rank_v<T_Data> == 1u,
+            internal::rank_v<decltype(data)> == 1u,
             "alpaka::sort::onHost::stableSort requires a one-dimensional view; use stableSortAll or "
             "stableSortAlong for multidimensional views.");
         stableSortAll(queue, exec, data, compare);
@@ -603,9 +734,21 @@ namespace alpaka::sort::onHost
     // sortByKey / stableSortByKey
     // ------------------------------------------------------------------------
 
-    template<detail::SortView T_Keys, detail::SortView T_Values, typename T_Compare = Less>
-    requires detail::SortCompare<T_Compare, detail::Element_t<T_Keys>>
-    void sortByKeyAll(auto& queue, T_Keys& keys, T_Values& values, T_Compare compare = Less{})
+    /**
+     * @brief Unstable sort of @p keys while permuting @p values in lockstep.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param keys key view that is sorted in place.
+     * @param values value view permuted with @p keys.
+     * @param compare comparator used to order keys; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid or overlapping views or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void sortByKeyAll(
+        auto& queue,
+        internal::SortView auto& keys,
+        internal::SortView auto& values,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
     {
         internal::withResolvedExecutor(
             queue,
@@ -622,10 +765,23 @@ namespace alpaka::sort::onHost
             });
     }
 
-    template<typename T_Exec, detail::SortView T_Keys, detail::SortView T_Values, typename T_Compare = Less>
-    requires alpaka::concepts::Executor<std::remove_cvref_t<T_Exec>>
-             && detail::SortCompare<T_Compare, detail::Element_t<T_Keys>>
-    void sortByKeyAll(auto& queue, T_Exec const exec, T_Keys& keys, T_Values& values, T_Compare compare = Less{})
+    /**
+     * @brief Unstable sort of @p keys while permuting @p values in lockstep.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param exec executor tag that selects the sorting backend.
+     * @param keys key view that is sorted in place.
+     * @param values value view permuted with @p keys.
+     * @param compare comparator used to order keys; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid or overlapping views or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void sortByKeyAll(
+        auto& queue,
+        alpaka::concepts::Executor auto const exec,
+        internal::SortView auto& keys,
+        internal::SortView auto& values,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
     {
         internal::withResolvedExecutor(
             queue,
@@ -642,47 +798,31 @@ namespace alpaka::sort::onHost
             });
     }
 
-    template<unsigned T_Axis, detail::SortView T_Keys, detail::SortView T_Values, typename T_Compare = Less>
-    requires detail::SortCompare<T_Compare, detail::Element_t<T_Keys>>
-    void sortByKeyAlong(auto& queue, T_Keys& keys, T_Values& values, Axis<T_Axis>, T_Compare compare = Less{})
-    {
-        internal::withResolvedExecutor(
-            queue,
-            alpaka::onHost::defaultExecutor(queue.getDevice()),
-            [&](auto const resolvedExec)
-            {
-                internal::runSortByKeyAlong<T_Axis, internal::Stability::unstable>(
-                    queue,
-                    resolvedExec,
-                    keys,
-                    values,
-                    compare,
-                    "sortByKeyAlong");
-            });
-    }
-
-    template<
-        unsigned T_Axis,
-        typename T_Exec,
-        detail::SortView T_Keys,
-        detail::SortView T_Values,
-        typename T_Compare = Less>
-    requires alpaka::concepts::Executor<std::remove_cvref_t<T_Exec>>
-             && detail::SortCompare<T_Compare, detail::Element_t<T_Keys>>
+    /**
+     * @brief Unstable sort of @p keys while permuting @p values in lockstep, for every slice along @p axis.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param keys key view that is sorted in place.
+     * @param values value view permuted with @p keys.
+     * @param axis compile-time ``alpaka::sort::Axis<I>`` selecting the slice axis.
+     * @param compare comparator used to order keys; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid or overlapping views, out-of-range @p axis, or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
     void sortByKeyAlong(
         auto& queue,
-        T_Exec const exec,
-        T_Keys& keys,
-        T_Values& values,
-        Axis<T_Axis>,
-        T_Compare compare = Less{})
+        internal::SortView auto& keys,
+        internal::SortView auto& values,
+        internal::SortAxis auto axis,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
     {
+        constexpr unsigned axisIndex = internal::AxisIndex<std::remove_cvref_t<decltype(axis)>>::value;
         internal::withResolvedExecutor(
             queue,
-            exec,
+            alpaka::onHost::defaultExecutor(queue.getDevice()),
             [&](auto const resolvedExec)
             {
-                internal::runSortByKeyAlong<T_Axis, internal::Stability::unstable>(
+                internal::runSortByKeyAlong<axisIndex, internal::Stability::unstable>(
                     queue,
                     resolvedExec,
                     keys,
@@ -692,32 +832,107 @@ namespace alpaka::sort::onHost
             });
     }
 
-    template<detail::SortView T_Keys, detail::SortView T_Values, typename T_Compare = Less>
-    requires detail::SortCompare<T_Compare, detail::Element_t<T_Keys>>
-    void sortByKey(auto& queue, T_Keys& keys, T_Values& values, T_Compare compare = Less{})
+    /**
+     * @brief Unstable sort of @p keys while permuting @p values in lockstep, for every slice along @p axis.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param exec executor tag that selects the sorting backend.
+     * @param keys key view that is sorted in place.
+     * @param values value view permuted with @p keys.
+     * @param axis compile-time ``alpaka::sort::Axis<I>`` selecting the slice axis.
+     * @param compare comparator used to order keys; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid or overlapping views, out-of-range @p axis, or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void sortByKeyAlong(
+        auto& queue,
+        alpaka::concepts::Executor auto const exec,
+        internal::SortView auto& keys,
+        internal::SortView auto& values,
+        internal::SortAxis auto axis,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+    {
+        constexpr unsigned axisIndex = internal::AxisIndex<std::remove_cvref_t<decltype(axis)>>::value;
+        internal::withResolvedExecutor(
+            queue,
+            exec,
+            [&](auto const resolvedExec)
+            {
+                internal::runSortByKeyAlong<axisIndex, internal::Stability::unstable>(
+                    queue,
+                    resolvedExec,
+                    keys,
+                    values,
+                    compare,
+                    "sortByKeyAlong");
+            });
+    }
+
+    /**
+     * @brief Unstable sort of @p keys while permuting @p values in lockstep, for a one-dimensional view.
+     *
+     * Requires rank 1 and delegates to ``sortByKeyAll``.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param keys one-dimensional key view that is sorted in place.
+     * @param values one-dimensional value view permuted with @p keys.
+     * @param compare comparator used to order keys; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid or overlapping views or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void sortByKey(auto& queue, internal::SortView auto& keys, internal::SortView auto& values, auto compare = Less{})
+        requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
     {
         static_assert(
-            detail::rank_v<T_Keys> == 1u && detail::rank_v<T_Values> == 1u,
+            internal::rank_v<decltype(keys)> == 1u && internal::rank_v<decltype(values)> == 1u,
             "alpaka::sort::onHost::sortByKey requires one-dimensional views; use sortByKeyAll or sortByKeyAlong "
             "for multidimensional views.");
         sortByKeyAll(queue, keys, values, compare);
     }
 
-    template<typename T_Exec, detail::SortView T_Keys, detail::SortView T_Values, typename T_Compare = Less>
-    requires alpaka::concepts::Executor<std::remove_cvref_t<T_Exec>>
-             && detail::SortCompare<T_Compare, detail::Element_t<T_Keys>>
-    void sortByKey(auto& queue, T_Exec const exec, T_Keys& keys, T_Values& values, T_Compare compare = Less{})
+    /**
+     * @brief Unstable sort of @p keys while permuting @p values in lockstep, for a one-dimensional view.
+     *
+     * Requires rank 1 and delegates to ``sortByKeyAll``.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param exec executor tag that selects the sorting backend.
+     * @param keys one-dimensional key view that is sorted in place.
+     * @param values one-dimensional value view permuted with @p keys.
+     * @param compare comparator used to order keys; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid or overlapping views or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void sortByKey(
+        auto& queue,
+        alpaka::concepts::Executor auto const exec,
+        internal::SortView auto& keys,
+        internal::SortView auto& values,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
     {
         static_assert(
-            detail::rank_v<T_Keys> == 1u && detail::rank_v<T_Values> == 1u,
+            internal::rank_v<decltype(keys)> == 1u && internal::rank_v<decltype(values)> == 1u,
             "alpaka::sort::onHost::sortByKey requires one-dimensional views; use sortByKeyAll or sortByKeyAlong "
             "for multidimensional views.");
         sortByKeyAll(queue, exec, keys, values, compare);
     }
 
-    template<detail::SortView T_Keys, detail::SortView T_Values, typename T_Compare = Less>
-    requires detail::SortCompare<T_Compare, detail::Element_t<T_Keys>>
-    void stableSortByKeyAll(auto& queue, T_Keys& keys, T_Values& values, T_Compare compare = Less{})
+    /**
+     * @brief Stable sort of @p keys while permuting @p values in lockstep, preserving the relative order of
+     * equivalent keys.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param keys key view that is sorted in place.
+     * @param values value view permuted with @p keys.
+     * @param compare comparator used to order keys; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid or overlapping views or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void stableSortByKeyAll(
+        auto& queue,
+        internal::SortView auto& keys,
+        internal::SortView auto& values,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
     {
         internal::withResolvedExecutor(
             queue,
@@ -734,10 +949,24 @@ namespace alpaka::sort::onHost
             });
     }
 
-    template<typename T_Exec, detail::SortView T_Keys, detail::SortView T_Values, typename T_Compare = Less>
-    requires alpaka::concepts::Executor<std::remove_cvref_t<T_Exec>>
-             && detail::SortCompare<T_Compare, detail::Element_t<T_Keys>>
-    void stableSortByKeyAll(auto& queue, T_Exec const exec, T_Keys& keys, T_Values& values, T_Compare compare = Less{})
+    /**
+     * @brief Stable sort of @p keys while permuting @p values in lockstep, preserving the relative order of
+     * equivalent keys.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param exec executor tag that selects the sorting backend.
+     * @param keys key view that is sorted in place.
+     * @param values value view permuted with @p keys.
+     * @param compare comparator used to order keys; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid or overlapping views or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void stableSortByKeyAll(
+        auto& queue,
+        alpaka::concepts::Executor auto const exec,
+        internal::SortView auto& keys,
+        internal::SortView auto& values,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
     {
         internal::withResolvedExecutor(
             queue,
@@ -754,47 +983,32 @@ namespace alpaka::sort::onHost
             });
     }
 
-    template<unsigned T_Axis, detail::SortView T_Keys, detail::SortView T_Values, typename T_Compare = Less>
-    requires detail::SortCompare<T_Compare, detail::Element_t<T_Keys>>
-    void stableSortByKeyAlong(auto& queue, T_Keys& keys, T_Values& values, Axis<T_Axis>, T_Compare compare = Less{})
-    {
-        internal::withResolvedExecutor(
-            queue,
-            alpaka::onHost::defaultExecutor(queue.getDevice()),
-            [&](auto const resolvedExec)
-            {
-                internal::runSortByKeyAlong<T_Axis, internal::Stability::stable>(
-                    queue,
-                    resolvedExec,
-                    keys,
-                    values,
-                    compare,
-                    "stableSortByKeyAlong");
-            });
-    }
-
-    template<
-        unsigned T_Axis,
-        typename T_Exec,
-        detail::SortView T_Keys,
-        detail::SortView T_Values,
-        typename T_Compare = Less>
-    requires alpaka::concepts::Executor<std::remove_cvref_t<T_Exec>>
-             && detail::SortCompare<T_Compare, detail::Element_t<T_Keys>>
+    /**
+     * @brief Stable sort of @p keys while permuting @p values in lockstep, for every slice along @p axis, preserving
+     * the relative order of equivalent keys.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param keys key view that is sorted in place.
+     * @param values value view permuted with @p keys.
+     * @param axis compile-time ``alpaka::sort::Axis<I>`` selecting the slice axis.
+     * @param compare comparator used to order keys; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid or overlapping views, out-of-range @p axis, or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
     void stableSortByKeyAlong(
         auto& queue,
-        T_Exec const exec,
-        T_Keys& keys,
-        T_Values& values,
-        Axis<T_Axis>,
-        T_Compare compare = Less{})
+        internal::SortView auto& keys,
+        internal::SortView auto& values,
+        internal::SortAxis auto axis,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
     {
+        constexpr unsigned axisIndex = internal::AxisIndex<std::remove_cvref_t<decltype(axis)>>::value;
         internal::withResolvedExecutor(
             queue,
-            exec,
+            alpaka::onHost::defaultExecutor(queue.getDevice()),
             [&](auto const resolvedExec)
             {
-                internal::runSortByKeyAlong<T_Axis, internal::Stability::stable>(
+                internal::runSortByKeyAlong<axisIndex, internal::Stability::stable>(
                     queue,
                     resolvedExec,
                     keys,
@@ -804,24 +1018,90 @@ namespace alpaka::sort::onHost
             });
     }
 
-    template<detail::SortView T_Keys, detail::SortView T_Values, typename T_Compare = Less>
-    requires detail::SortCompare<T_Compare, detail::Element_t<T_Keys>>
-    void stableSortByKey(auto& queue, T_Keys& keys, T_Values& values, T_Compare compare = Less{})
+    /**
+     * @brief Stable sort of @p keys while permuting @p values in lockstep, for every slice along @p axis, preserving
+     * the relative order of equivalent keys.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param exec executor tag that selects the sorting backend.
+     * @param keys key view that is sorted in place.
+     * @param values value view permuted with @p keys.
+     * @param axis compile-time ``alpaka::sort::Axis<I>`` selecting the slice axis.
+     * @param compare comparator used to order keys; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid or overlapping views, out-of-range @p axis, or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void stableSortByKeyAlong(
+        auto& queue,
+        alpaka::concepts::Executor auto const exec,
+        internal::SortView auto& keys,
+        internal::SortView auto& values,
+        internal::SortAxis auto axis,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+    {
+        constexpr unsigned axisIndex = internal::AxisIndex<std::remove_cvref_t<decltype(axis)>>::value;
+        internal::withResolvedExecutor(
+            queue,
+            exec,
+            [&](auto const resolvedExec)
+            {
+                internal::runSortByKeyAlong<axisIndex, internal::Stability::stable>(
+                    queue,
+                    resolvedExec,
+                    keys,
+                    values,
+                    compare,
+                    "stableSortByKeyAlong");
+            });
+    }
+
+    /**
+     * @brief Stable sort of @p keys while permuting @p values in lockstep, for a one-dimensional view.
+     *
+     * Requires rank 1 and delegates to ``stableSortByKeyAll``. Preserves the relative order of equivalent keys.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param keys one-dimensional key view that is sorted in place.
+     * @param values one-dimensional value view permuted with @p keys.
+     * @param compare comparator used to order keys; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid or overlapping views or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void stableSortByKey(
+        auto& queue,
+        internal::SortView auto& keys,
+        internal::SortView auto& values,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
     {
         static_assert(
-            detail::rank_v<T_Keys> == 1u && detail::rank_v<T_Values> == 1u,
+            internal::rank_v<decltype(keys)> == 1u && internal::rank_v<decltype(values)> == 1u,
             "alpaka::sort::onHost::stableSortByKey requires one-dimensional views; use stableSortByKeyAll or "
             "stableSortByKeyAlong for multidimensional views.");
         stableSortByKeyAll(queue, keys, values, compare);
     }
 
-    template<typename T_Exec, detail::SortView T_Keys, detail::SortView T_Values, typename T_Compare = Less>
-    requires alpaka::concepts::Executor<std::remove_cvref_t<T_Exec>>
-             && detail::SortCompare<T_Compare, detail::Element_t<T_Keys>>
-    void stableSortByKey(auto& queue, T_Exec const exec, T_Keys& keys, T_Values& values, T_Compare compare = Less{})
+    /**
+     * @brief Stable sort of @p keys while permuting @p values in lockstep, for a one-dimensional view.
+     *
+     * Requires rank 1 and delegates to ``stableSortByKeyAll``. Preserves the relative order of equivalent keys.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param exec executor tag that selects the sorting backend.
+     * @param keys one-dimensional key view that is sorted in place.
+     * @param values one-dimensional value view permuted with @p keys.
+     * @param compare comparator used to order keys; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid or overlapping views or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void stableSortByKey(
+        auto& queue,
+        alpaka::concepts::Executor auto const exec,
+        internal::SortView auto& keys,
+        internal::SortView auto& values,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
     {
         static_assert(
-            detail::rank_v<T_Keys> == 1u && detail::rank_v<T_Values> == 1u,
+            internal::rank_v<decltype(keys)> == 1u && internal::rank_v<decltype(values)> == 1u,
             "alpaka::sort::onHost::stableSortByKey requires one-dimensional views; use stableSortByKeyAll or "
             "stableSortByKeyAlong for multidimensional views.");
         stableSortByKeyAll(queue, exec, keys, values, compare);
@@ -831,9 +1111,21 @@ namespace alpaka::sort::onHost
     // argsort / stableArgsort
     // ------------------------------------------------------------------------
 
-    template<detail::SortView T_Keys, detail::SortView T_Indices, typename T_Compare = Less>
-    requires detail::SortCompare<T_Compare, detail::Element_t<T_Keys>>
-    void argsortAll(auto& queue, T_Keys const& keys, T_Indices& indices, T_Compare compare = Less{})
+    /**
+     * @brief Write the permutation that sorts @p keys into @p indices without modifying @p keys.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param keys read-only key view.
+     * @param indices writable index view receiving the permutation.
+     * @param compare comparator used to order keys; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid or overlapping views or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void argsortAll(
+        auto& queue,
+        internal::SortView auto const& keys,
+        internal::SortView auto& indices,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
     {
         internal::withResolvedExecutor(
             queue,
@@ -850,10 +1142,23 @@ namespace alpaka::sort::onHost
             });
     }
 
-    template<typename T_Exec, detail::SortView T_Keys, detail::SortView T_Indices, typename T_Compare = Less>
-    requires alpaka::concepts::Executor<std::remove_cvref_t<T_Exec>>
-             && detail::SortCompare<T_Compare, detail::Element_t<T_Keys>>
-    void argsortAll(auto& queue, T_Exec const exec, T_Keys const& keys, T_Indices& indices, T_Compare compare = Less{})
+    /**
+     * @brief Write the permutation that sorts @p keys into @p indices without modifying @p keys.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param exec executor tag that selects the sorting backend.
+     * @param keys read-only key view.
+     * @param indices writable index view receiving the permutation.
+     * @param compare comparator used to order keys; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid or overlapping views or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void argsortAll(
+        auto& queue,
+        alpaka::concepts::Executor auto const exec,
+        internal::SortView auto const& keys,
+        internal::SortView auto& indices,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
     {
         internal::withResolvedExecutor(
             queue,
@@ -870,47 +1175,32 @@ namespace alpaka::sort::onHost
             });
     }
 
-    template<unsigned T_Axis, detail::SortView T_Keys, detail::SortView T_Indices, typename T_Compare = Less>
-    requires detail::SortCompare<T_Compare, detail::Element_t<T_Keys>>
-    void argsortAlong(auto& queue, T_Keys const& keys, T_Indices& indices, Axis<T_Axis>, T_Compare compare = Less{})
-    {
-        internal::withResolvedExecutor(
-            queue,
-            alpaka::onHost::defaultExecutor(queue.getDevice()),
-            [&](auto const resolvedExec)
-            {
-                internal::runArgsortAlong<T_Axis, internal::Stability::unstable>(
-                    queue,
-                    resolvedExec,
-                    keys,
-                    indices,
-                    compare,
-                    "argsortAlong");
-            });
-    }
-
-    template<
-        unsigned T_Axis,
-        typename T_Exec,
-        detail::SortView T_Keys,
-        detail::SortView T_Indices,
-        typename T_Compare = Less>
-    requires alpaka::concepts::Executor<std::remove_cvref_t<T_Exec>>
-             && detail::SortCompare<T_Compare, detail::Element_t<T_Keys>>
+    /**
+     * @brief Write the permutation that sorts @p keys into @p indices without modifying @p keys, for every slice
+     * along @p axis.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param keys read-only key view.
+     * @param indices writable index view receiving the permutation.
+     * @param axis compile-time ``alpaka::sort::Axis<I>`` selecting the slice axis.
+     * @param compare comparator used to order keys; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid or overlapping views, out-of-range @p axis, or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
     void argsortAlong(
         auto& queue,
-        T_Exec const exec,
-        T_Keys const& keys,
-        T_Indices& indices,
-        Axis<T_Axis>,
-        T_Compare compare = Less{})
+        internal::SortView auto const& keys,
+        internal::SortView auto& indices,
+        internal::SortAxis auto axis,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
     {
+        constexpr unsigned axisIndex = internal::AxisIndex<std::remove_cvref_t<decltype(axis)>>::value;
         internal::withResolvedExecutor(
             queue,
-            exec,
+            alpaka::onHost::defaultExecutor(queue.getDevice()),
             [&](auto const resolvedExec)
             {
-                internal::runArgsortAlong<T_Axis, internal::Stability::unstable>(
+                internal::runArgsortAlong<axisIndex, internal::Stability::unstable>(
                     queue,
                     resolvedExec,
                     keys,
@@ -920,57 +1210,145 @@ namespace alpaka::sort::onHost
             });
     }
 
-    template<detail::SortView T_Keys, detail::SortView T_Indices, typename T_Compare = Less>
-    requires detail::SortCompare<T_Compare, detail::Element_t<T_Keys>>
-    void argsort(auto& queue, T_Keys const& keys, T_Indices& indices, T_Compare compare = Less{})
+    /**
+     * @brief Write the permutation that sorts @p keys into @p indices without modifying @p keys, for every slice
+     * along @p axis.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param exec executor tag that selects the sorting backend.
+     * @param keys read-only key view.
+     * @param indices writable index view receiving the permutation.
+     * @param axis compile-time ``alpaka::sort::Axis<I>`` selecting the slice axis.
+     * @param compare comparator used to order keys; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid or overlapping views, out-of-range @p axis, or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void argsortAlong(
+        auto& queue,
+        alpaka::concepts::Executor auto const exec,
+        internal::SortView auto const& keys,
+        internal::SortView auto& indices,
+        internal::SortAxis auto axis,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+    {
+        constexpr unsigned axisIndex = internal::AxisIndex<std::remove_cvref_t<decltype(axis)>>::value;
+        internal::withResolvedExecutor(
+            queue,
+            exec,
+            [&](auto const resolvedExec)
+            {
+                internal::runArgsortAlong<axisIndex, internal::Stability::unstable>(
+                    queue,
+                    resolvedExec,
+                    keys,
+                    indices,
+                    compare,
+                    "argsortAlong");
+            });
+    }
+
+    /**
+     * @brief Write the permutation that sorts @p keys into @p indices without modifying @p keys, for a
+     * one-dimensional view.
+     *
+     * Requires rank 1 and delegates to ``argsortAll``.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param keys one-dimensional read-only key view.
+     * @param indices one-dimensional writable index view receiving the permutation.
+     * @param compare comparator used to order keys; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid or overlapping views or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void argsort(
+        auto& queue,
+        internal::SortView auto const& keys,
+        internal::SortView auto& indices,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
     {
         static_assert(
-            detail::rank_v<T_Keys> == 1u && detail::rank_v<T_Indices> == 1u,
+            internal::rank_v<decltype(keys)> == 1u && internal::rank_v<decltype(indices)> == 1u,
             "alpaka::sort::onHost::argsort requires one-dimensional views; use argsortAll or argsortAlong for "
             "multidimensional views.");
         argsortAll(queue, keys, indices, compare);
     }
 
-    template<typename T_Exec, detail::SortView T_Keys, detail::SortView T_Indices, typename T_Compare = Less>
-    requires alpaka::concepts::Executor<std::remove_cvref_t<T_Exec>>
-             && detail::SortCompare<T_Compare, detail::Element_t<T_Keys>>
-    void argsort(auto& queue, T_Exec const exec, T_Keys const& keys, T_Indices& indices, T_Compare compare = Less{})
+    /**
+     * @brief Write the permutation that sorts @p keys into @p indices without modifying @p keys, for a
+     * one-dimensional view.
+     *
+     * Requires rank 1 and delegates to ``argsortAll``.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param exec executor tag that selects the sorting backend.
+     * @param keys one-dimensional read-only key view.
+     * @param indices one-dimensional writable index view receiving the permutation.
+     * @param compare comparator used to order keys; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid or overlapping views or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void argsort(
+        auto& queue,
+        alpaka::concepts::Executor auto const exec,
+        internal::SortView auto const& keys,
+        internal::SortView auto& indices,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
     {
         static_assert(
-            detail::rank_v<T_Keys> == 1u && detail::rank_v<T_Indices> == 1u,
+            internal::rank_v<decltype(keys)> == 1u && internal::rank_v<decltype(indices)> == 1u,
             "alpaka::sort::onHost::argsort requires one-dimensional views; use argsortAll or argsortAlong for "
             "multidimensional views.");
         argsortAll(queue, exec, keys, indices, compare);
     }
 
-    template<detail::SortView T_Keys, detail::SortView T_Indices, typename T_Compare = Less>
-    requires detail::SortCompare<T_Compare, detail::Element_t<T_Keys>>
-    void stableArgsortAll(auto& queue, T_Keys const& keys, T_Indices& indices, T_Compare compare = Less{})
-    {
-        internal::withResolvedExecutor(
-            queue,
-            alpaka::onHost::defaultExecutor(queue.getDevice()),
-            [&](auto const resolvedExec)
-            {
-                internal::runArgsortAll<internal::Stability::stable>(
-                    queue,
-                    resolvedExec,
-                    keys,
-                    indices,
-                    compare,
-                    "stableArgsortAll");
-            });
-    }
-
-    template<typename T_Exec, detail::SortView T_Keys, detail::SortView T_Indices, typename T_Compare = Less>
-    requires alpaka::concepts::Executor<std::remove_cvref_t<T_Exec>>
-             && detail::SortCompare<T_Compare, detail::Element_t<T_Keys>>
+    /**
+     * @brief Stable argsort: write the permutation that sorts @p keys into @p indices without modifying @p keys.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param keys read-only key view.
+     * @param indices writable index view receiving the permutation.
+     * @param compare comparator used to order keys; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid or overlapping views or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
     void stableArgsortAll(
         auto& queue,
-        T_Exec const exec,
-        T_Keys const& keys,
-        T_Indices& indices,
-        T_Compare compare = Less{})
+        internal::SortView auto const& keys,
+        internal::SortView auto& indices,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
+    {
+        internal::withResolvedExecutor(
+            queue,
+            alpaka::onHost::defaultExecutor(queue.getDevice()),
+            [&](auto const resolvedExec)
+            {
+                internal::runArgsortAll<internal::Stability::stable>(
+                    queue,
+                    resolvedExec,
+                    keys,
+                    indices,
+                    compare,
+                    "stableArgsortAll");
+            });
+    }
+
+    /**
+     * @brief Stable argsort: write the permutation that sorts @p keys into @p indices without modifying @p keys.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param exec executor tag that selects the sorting backend.
+     * @param keys read-only key view.
+     * @param indices writable index view receiving the permutation.
+     * @param compare comparator used to order keys; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid or overlapping views or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void stableArgsortAll(
+        auto& queue,
+        alpaka::concepts::Executor auto const exec,
+        internal::SortView auto const& keys,
+        internal::SortView auto& indices,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
     {
         internal::withResolvedExecutor(
             queue,
@@ -987,21 +1365,32 @@ namespace alpaka::sort::onHost
             });
     }
 
-    template<unsigned T_Axis, detail::SortView T_Keys, detail::SortView T_Indices, typename T_Compare = Less>
-    requires detail::SortCompare<T_Compare, detail::Element_t<T_Keys>>
+    /**
+     * @brief Stable argsort: write the permutation that sorts @p keys into @p indices without modifying @p keys,
+     * for every slice along @p axis.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param keys read-only key view.
+     * @param indices writable index view receiving the permutation.
+     * @param axis compile-time ``alpaka::sort::Axis<I>`` selecting the slice axis.
+     * @param compare comparator used to order keys; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid or overlapping views, out-of-range @p axis, or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
     void stableArgsortAlong(
         auto& queue,
-        T_Keys const& keys,
-        T_Indices& indices,
-        Axis<T_Axis>,
-        T_Compare compare = Less{})
+        internal::SortView auto const& keys,
+        internal::SortView auto& indices,
+        internal::SortAxis auto axis,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
     {
+        constexpr unsigned axisIndex = internal::AxisIndex<std::remove_cvref_t<decltype(axis)>>::value;
         internal::withResolvedExecutor(
             queue,
             alpaka::onHost::defaultExecutor(queue.getDevice()),
             [&](auto const resolvedExec)
             {
-                internal::runArgsortAlong<T_Axis, internal::Stability::stable>(
+                internal::runArgsortAlong<axisIndex, internal::Stability::stable>(
                     queue,
                     resolvedExec,
                     keys,
@@ -1011,28 +1400,34 @@ namespace alpaka::sort::onHost
             });
     }
 
-    template<
-        unsigned T_Axis,
-        typename T_Exec,
-        detail::SortView T_Keys,
-        detail::SortView T_Indices,
-        typename T_Compare = Less>
-    requires alpaka::concepts::Executor<std::remove_cvref_t<T_Exec>>
-             && detail::SortCompare<T_Compare, detail::Element_t<T_Keys>>
+    /**
+     * @brief Stable argsort: write the permutation that sorts @p keys into @p indices without modifying @p keys,
+     * for every slice along @p axis.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param exec executor tag that selects the sorting backend.
+     * @param keys read-only key view.
+     * @param indices writable index view receiving the permutation.
+     * @param axis compile-time ``alpaka::sort::Axis<I>`` selecting the slice axis.
+     * @param compare comparator used to order keys; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid or overlapping views, out-of-range @p axis, or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
     void stableArgsortAlong(
         auto& queue,
-        T_Exec const exec,
-        T_Keys const& keys,
-        T_Indices& indices,
-        Axis<T_Axis>,
-        T_Compare compare = Less{})
+        alpaka::concepts::Executor auto const exec,
+        internal::SortView auto const& keys,
+        internal::SortView auto& indices,
+        internal::SortAxis auto axis,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
     {
+        constexpr unsigned axisIndex = internal::AxisIndex<std::remove_cvref_t<decltype(axis)>>::value;
         internal::withResolvedExecutor(
             queue,
             exec,
             [&](auto const resolvedExec)
             {
-                internal::runArgsortAlong<T_Axis, internal::Stability::stable>(
+                internal::runArgsortAlong<axisIndex, internal::Stability::stable>(
                     queue,
                     resolvedExec,
                     keys,
@@ -1042,29 +1437,55 @@ namespace alpaka::sort::onHost
             });
     }
 
-    template<detail::SortView T_Keys, detail::SortView T_Indices, typename T_Compare = Less>
-    requires detail::SortCompare<T_Compare, detail::Element_t<T_Keys>>
-    void stableArgsort(auto& queue, T_Keys const& keys, T_Indices& indices, T_Compare compare = Less{})
+    /**
+     * @brief Stable argsort: write the permutation that sorts @p keys into @p indices without modifying @p keys,
+     * for a one-dimensional view.
+     *
+     * Requires rank 1 and delegates to ``stableArgsortAll``.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param keys one-dimensional read-only key view.
+     * @param indices one-dimensional writable index view receiving the permutation.
+     * @param compare comparator used to order keys; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid or overlapping views or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
+    void stableArgsort(
+        auto& queue,
+        internal::SortView auto const& keys,
+        internal::SortView auto& indices,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
     {
         static_assert(
-            detail::rank_v<T_Keys> == 1u && detail::rank_v<T_Indices> == 1u,
+            internal::rank_v<decltype(keys)> == 1u && internal::rank_v<decltype(indices)> == 1u,
             "alpaka::sort::onHost::stableArgsort requires one-dimensional views; use stableArgsortAll or "
             "stableArgsortAlong for multidimensional views.");
         stableArgsortAll(queue, keys, indices, compare);
     }
 
-    template<typename T_Exec, detail::SortView T_Keys, detail::SortView T_Indices, typename T_Compare = Less>
-    requires alpaka::concepts::Executor<std::remove_cvref_t<T_Exec>>
-             && detail::SortCompare<T_Compare, detail::Element_t<T_Keys>>
+    /**
+     * @brief Stable argsort: write the permutation that sorts @p keys into @p indices without modifying @p keys,
+     * for a one-dimensional view.
+     *
+     * Requires rank 1 and delegates to ``stableArgsortAll``.
+     *
+     * @param queue alpaka queue that defines when the operation executes.
+     * @param exec executor tag that selects the sorting backend.
+     * @param keys one-dimensional read-only key view.
+     * @param indices one-dimensional writable index view receiving the permutation.
+     * @param compare comparator used to order keys; defaults to ``Less``.
+     * @throws std::invalid_argument on invalid or overlapping views or unsupported backends.
+     * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
+     */
     void stableArgsort(
         auto& queue,
-        T_Exec const exec,
-        T_Keys const& keys,
-        T_Indices& indices,
-        T_Compare compare = Less{})
+        alpaka::concepts::Executor auto const exec,
+        internal::SortView auto const& keys,
+        internal::SortView auto& indices,
+        auto compare = Less{}) requires internal::SortCompare<decltype(compare), internal::Element_t<decltype(keys)>>
     {
         static_assert(
-            detail::rank_v<T_Keys> == 1u && detail::rank_v<T_Indices> == 1u,
+            internal::rank_v<decltype(keys)> == 1u && internal::rank_v<decltype(indices)> == 1u,
             "alpaka::sort::onHost::stableArgsort requires one-dimensional views; use stableArgsortAll or "
             "stableArgsortAlong for multidimensional views.");
         stableArgsortAll(queue, exec, keys, indices, compare);

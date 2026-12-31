@@ -5,7 +5,7 @@
 
 // Negative compile-time contract: sortAll rejects a non-trivially-copyable element type.
 // The element provides a valid operator< so the default Less comparator satisfies SortCompare and the
-// detail::SortElement static_assert in runSortAll is the only rejection reason.
+// internal::SortElement static_assert in runSortAll is the only rejection reason.
 // Only compiled with ALPAKAV_SORT_TEST_NEGATIVE by the WILL_FAIL CTest target.
 
 #include <alpaka/alpaka.hpp>
