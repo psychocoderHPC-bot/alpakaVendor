@@ -9,6 +9,7 @@
 #include <alpaka/sort.hpp>
 
 #include <alpakaTest/deviceHelper.hpp>
+#include <alpakaTest/sortHelpers.hpp>
 #include <array>
 #include <catch2/catch_template_test_macros.hpp>
 #include <catch2/catch_test_macros.hpp>
