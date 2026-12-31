@@ -33,12 +33,6 @@ namespace
         {
         }
 
-        NonTrivialElement& operator=(NonTrivialElement const& other)
-        {
-            value = other.value;
-            return *this;
-        }
-
         ~NonTrivialElement()
         {
         }
