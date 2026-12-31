@@ -6,6 +6,7 @@
 #pragma once
 
 #include <alpaka/alpaka.hpp>
+#include <alpaka/sort/internal/api/config.hpp>
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_template_test_macros.hpp>
@@ -60,6 +61,55 @@ namespace alpakaVendor::test
     consteval bool isBlasBackendEnabledForDevice(alpaka::onHost::Device<T_Api, T_DeviceKind> const&)
     {
         return isBlasBackendEnabledForApi<T_Api>();
+    }
+
+    template<typename T_Api>
+    consteval bool isSortBackendEnabledForApi()
+    {
+        using Api = std::remove_cvref_t<T_Api>;
+        if constexpr(std::same_as<Api, alpaka::api::Host>)
+            return true; // the standard-library serial backend is always available
+        else if constexpr(std::same_as<Api, alpaka::api::Cuda>)
+            return ALPAKAV_HAS_SORT_THRUST_CUDA != 0;
+        else if constexpr(std::same_as<Api, alpaka::api::Hip>)
+            return ALPAKAV_HAS_SORT_ROCTHRUST != 0;
+        else if constexpr(std::same_as<Api, alpaka::api::OneApi>)
+            return ALPAKAV_HAS_SORT_ONEDPL != 0;
+        else
+            return false;
+    }
+
+    template<alpaka::concepts::Api T_Api, alpaka::concepts::DeviceKind T_DeviceKind>
+    consteval bool isSortBackendEnabledForDevice(alpaka::onHost::Device<T_Api, T_DeviceKind> const&)
+    {
+        return isSortBackendEnabledForApi<T_Api>();
+    }
+
+    /** Whether the sorting module has a backend for the given device API and executor.
+     *
+     * Host devices always provide the serial backend. The OpenMP and TBB executors depend on the corresponding
+     * Thrust host backend, while device APIs depend on their vendor sorting backend. ``AnyExecutor`` is not
+     * resolved here because the default executor is resolved from the queue device by the API before dispatch;
+     * callers resolve the default executor first and pass it to this helper.
+     */
+    template<alpaka::concepts::Api T_Api, alpaka::concepts::DeviceKind T_DeviceKind, alpaka::concepts::Executor T_Exec>
+    consteval bool isSortBackendEnabledFor(alpaka::onHost::Device<T_Api, T_DeviceKind> const&, T_Exec const&)
+    {
+        using Api = std::remove_cvref_t<T_Api>;
+        using Exec = std::remove_cvref_t<T_Exec>;
+        if constexpr(std::same_as<Api, alpaka::api::Host>)
+        {
+            if constexpr(std::same_as<Exec, alpaka::exec::CpuSerial>)
+                return true;
+            else if constexpr(std::same_as<Exec, alpaka::exec::CpuOmpBlocks>)
+                return ALPAKAV_HAS_SORT_THRUST_OMP != 0;
+            else if constexpr(std::same_as<Exec, alpaka::exec::CpuTbbBlocks>)
+                return ALPAKAV_HAS_SORT_THRUST_TBB != 0;
+            else
+                return true; // AnyExecutor is resolved by the library before dispatch
+        }
+        else
+            return isSortBackendEnabledForApi<Api>();
     }
 
     template<typename T_Type>

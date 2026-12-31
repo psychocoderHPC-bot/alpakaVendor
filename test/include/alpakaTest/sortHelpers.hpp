@@ -7,24 +7,26 @@
 
 #include <alpaka/alpaka.hpp>
 #include <alpaka/sort.hpp>
-#include <alpaka/sort/internal/testing.hpp>
 
 #include <algorithm>
 #include <array>
 #include <catch2/catch_test_macros.hpp>
-#include <catch2/matchers/catch_matchers_string.hpp>
 #include <cmath>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <limits>
 #include <numeric>
 #include <random>
-#include <stdexcept>
-#include <thread>
+#include <tuple>
 #include <type_traits>
 #include <utility>
 #include <vector>
+
+#if defined(ALPAKA_LANG_ONEAPI) && ALPAKA_LANG_ONEAPI
+#    include <sycl/sycl.hpp>
+#endif
 
 namespace alpakaVendor::test::sort
 {
@@ -157,7 +159,7 @@ namespace alpakaVendor::test::sort
     /** Custom bucket order comparator: order by bucket 2, then 0, then 1, then by value. */
     struct BucketOrderLess
     {
-        static constexpr int bucket(int value)
+        ALPAKA_FN_HOST_ACC static constexpr int bucket(int value)
         {
             int remainder = value % 3;
             if(remainder < 0)
@@ -271,7 +273,53 @@ namespace alpakaVendor::test::sort
         return slices;
     }
 
-    /** Host-to-device copy into a 1D SharedBuffer, completed before returning.
+    /** Allocate a 1D device buffer with at least one element so empty logical views still have a valid pointer. */
+    template<typename T, typename T_Device>
+    [[nodiscard]] inline auto allocDeviceCount(T_Device const& device, std::size_t count)
+    {
+        return alpaka::onHost::alloc<T>(device, alpaka::Vec<std::size_t, 1u>{count == 0u ? 1u : count});
+    }
+
+    /** Allocate a buffer that both the device and the host can access directly where supported.
+     *
+     * ROCm 7.2.0 on gfx1100 rejects hipMallocManaged with hipErrorOutOfMemory, so HIP keeps the device allocator;
+     * tests that need host access on HIP stage through explicit queue copies instead.
+     */
+    template<typename T, typename T_Device>
+    [[nodiscard]] inline auto allocHostVisible(T_Device const& device, std::size_t count)
+    {
+        using Api = std::remove_cvref_t<decltype(alpaka::getApi(device))>;
+        auto const extents = alpaka::Vec<std::size_t, 1u>{count == 0u ? 1u : count};
+        if constexpr(std::same_as<Api, alpaka::api::Cuda> || std::same_as<Api, alpaka::api::OneApi>)
+            return alpaka::onHost::allocUnified<T>(device, extents);
+        else
+            return alpaka::onHost::alloc<T>(device, extents);
+    }
+
+    /** Whether the device supports double precision sorting; oneAPI devices are queried for the fp64 aspect. */
+    template<typename T_Device>
+    inline bool deviceSupportsDouble(T_Device const& device)
+    {
+#if defined(ALPAKA_LANG_ONEAPI) && ALPAKA_LANG_ONEAPI
+        using Api = std::remove_cvref_t<decltype(alpaka::getApi(device))>;
+        if constexpr(std::same_as<Api, alpaka::api::OneApi>)
+        {
+            auto nativeHandle = device.getNativeHandle();
+            auto const& syclDevice = std::get<0>(nativeHandle);
+            return syclDevice.has(sycl::aspect::fp64);
+        }
+        else
+        {
+            (void) device;
+            return true;
+        }
+#else
+        (void) device;
+        return true;
+#endif
+    }
+
+    /** Host-to-device copy into a 1D device buffer, completed before returning.
      *
      * Callers often pass temporary vectors and the host staging pointer would otherwise dangle while an asynchronous
      * queue (for example SYCL) is still copying. Waiting here keeps the staging storage alive for the copy.
@@ -279,6 +327,8 @@ namespace alpakaVendor::test::sort
     template<typename T_Queue, typename T_HostDevice, typename T_Buffer, typename T>
     void uploadToDevice(T_Queue& queue, T_HostDevice const& hostDevice, T_Buffer& buffer, std::vector<T> const& values)
     {
+        if(values.empty())
+            return;
         using Vec1 = alpaka::Vec<std::size_t, 1u>;
         auto hostView = alpaka::makeView(hostDevice, const_cast<T*>(values.data()), Vec1{values.size()});
         auto deviceView = alpaka::makeView(buffer);
@@ -286,7 +336,7 @@ namespace alpakaVendor::test::sort
         alpaka::onHost::wait(queue);
     }
 
-    /** Queue-ordered device-to-host copy from a 1D SharedBuffer; waits on the queue before returning. */
+    /** Queue-ordered device-to-host copy from a 1D device buffer; waits on the queue before returning. */
     template<typename T, typename T_Queue, typename T_HostDevice, typename T_Buffer>
     std::vector<T> downloadFromDevice(
         T_Queue& queue,
@@ -294,6 +344,8 @@ namespace alpakaVendor::test::sort
         T_Buffer& buffer,
         std::size_t count)
     {
+        if(count == 0u)
+            return {};
         using Vec1 = alpaka::Vec<std::size_t, 1u>;
         std::vector<T> values(count);
         auto hostView = alpaka::makeView(hostDevice, values.data(), Vec1{count});
@@ -373,17 +425,5 @@ namespace alpakaVendor::test::sort
         if(a.empty())
             return;
         CHECK(std::memcmp(a.data(), b.data(), a.size()) == 0);
-    }
-
-    /** Wait briefly for deferred workspace release markers to run before asserting balanced statistics.
-     *
-     * Deferred host tasks are not synchronised by wait() on every queue backend (for example SYCL host tasks), so a
-     * bounded spin lets the callback thread finish while a real leak still fails the following CHECK.
-     */
-    inline void waitForWorkspaceBalance(std::size_t maxSpins = 2'000'000u)
-    {
-        auto const& stats = alpaka::sort::internal::testing::workspaceStats();
-        for(std::size_t spin = 0u; spin < maxSpins && stats.allocations.load() != stats.deallocations.load(); ++spin)
-            std::this_thread::yield();
     }
 } // namespace alpakaVendor::test::sort

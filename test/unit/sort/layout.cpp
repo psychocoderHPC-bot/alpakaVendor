@@ -25,7 +25,7 @@ namespace
     }
 } // namespace
 
-TEST_CASE("sort layout logical offset mapping", "[unit][sort][sort-layout]")
+TEST_CASE("sort layout logical offset mapping", "[unit][sort][layout]")
 {
     auto device = alpaka::onHost::makeHostDevice();
     using namespace alpaka::sort::internal;
@@ -122,7 +122,7 @@ TEST_CASE("sort layout logical offset mapping", "[unit][sort][sort-layout]")
     }
 }
 
-TEST_CASE("sort layout contiguity predicate", "[unit][sort][sort-layout]")
+TEST_CASE("sort layout contiguity predicate", "[unit][sort][layout]")
 {
     using namespace alpaka::sort::internal;
     CHECK(isLogicallyContiguous<1>({5u}, {1u}));
@@ -143,7 +143,7 @@ TEST_CASE("sort layout contiguity predicate", "[unit][sort][sort-layout]")
     CHECK(!paddedDesc.contiguous);
 }
 
-TEST_CASE("sort layout stride and logical iterators", "[unit][sort][sort-layout]")
+TEST_CASE("sort layout stride and logical iterators", "[unit][sort][layout]")
 {
     using namespace alpaka::sort::internal;
     static_assert(std::random_access_iterator<StridedIterator<int>>);
@@ -214,7 +214,7 @@ TEST_CASE("sort layout stride and logical iterators", "[unit][sort][sort-layout]
     CHECK(values[0] == 70);
 }
 
-TEST_CASE("sort layout slice enumeration", "[unit][sort][sort-layout]")
+TEST_CASE("sort layout slice enumeration", "[unit][sort][layout]")
 {
     auto device = alpaka::onHost::makeHostDevice();
     using namespace alpaka::sort::internal;
@@ -302,7 +302,7 @@ TEST_CASE("sort layout slice enumeration", "[unit][sort][sort-layout]")
     }
 }
 
-TEST_CASE("sort layout descriptor invariants", "[unit][sort][sort-layout]")
+TEST_CASE("sort layout descriptor invariants", "[unit][sort][layout]")
 {
     auto device = alpaka::onHost::makeHostDevice();
     using namespace alpaka::sort::internal;

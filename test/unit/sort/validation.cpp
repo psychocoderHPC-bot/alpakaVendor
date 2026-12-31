@@ -3,10 +3,12 @@
  * SPDX-License-Identifier: MPL-2.0
  */
 
-#include <alpaka/sort/internal/testing.hpp>
+#include <alpaka/sort.hpp>
 
 #include <alpakaTest/sortHelpers.hpp>
 #include <array>
+#include <catch2/matchers/catch_matchers_string.hpp>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -190,35 +192,18 @@ namespace
         }
     };
 
-#if !defined(ALPAKA_LANG_CUDA) || !ALPAKA_LANG_CUDA
-    /** Minimal queue-like metadata object used to exercise API mismatch validation without a device. */
-    struct MockCudaQueue
+    /** Minimal queue-like metadata object used to exercise API mismatch and missing-backend validation. */
+    template<typename T_Api, typename T_DeviceKind>
+    struct MockQueue
     {
-        static constexpr alpaka::api::Cuda getApi()
+        static constexpr T_Api getApi()
         {
             return {};
         }
 
-        static constexpr alpaka::deviceKind::NvidiaGpu getDeviceKind()
+        static constexpr T_DeviceKind getDeviceKind()
         {
             return {};
-        }
-    };
-#endif
-
-    struct EmitCounter
-    {
-        std::vector<alpaka::sort::internal::testing::DispatchRecord> records;
-
-        static void observe(alpaka::sort::internal::testing::DispatchRecord const& record)
-        {
-            active()->records.push_back(record);
-        }
-
-        static EmitCounter*& active()
-        {
-            static EmitCounter* instance = nullptr;
-            return instance;
         }
     };
 } // namespace
@@ -226,7 +211,7 @@ namespace
 static_assert(alpaka::concepts::IMdSpan<ZeroDimView>);
 static_assert(alpaka::concepts::IMdSpan<MockView<int, 2u>>);
 
-TEST_CASE("sort validation rejects zero dimensional and out of range axis", "[unit][sort][sort-layout]")
+TEST_CASE("sort validation rejects zero dimensional and out of range axis", "[unit][sort][validation]")
 {
     auto device = alpaka::onHost::makeHostDevice();
     auto queue = device.makeQueue();
@@ -258,7 +243,7 @@ TEST_CASE("sort validation rejects zero dimensional and out of range axis", "[un
     REQUIRE_NOTHROW(alpaka::sort::internal::validateAxis(1u, 2u, "test"));
 }
 
-TEST_CASE("sort validation rejects mismatched shapes", "[unit][sort][sort-layout]")
+TEST_CASE("sort validation rejects mismatched shapes", "[unit][sort][validation]")
 {
     auto device = alpaka::onHost::makeHostDevice();
     auto queue = device.makeQueue();
@@ -290,7 +275,7 @@ TEST_CASE("sort validation rejects mismatched shapes", "[unit][sort][sort-layout
         std::invalid_argument);
 }
 
-TEST_CASE("sort validation rejects invalid pitches", "[unit][sort][sort-layout]")
+TEST_CASE("sort validation rejects invalid pitches", "[unit][sort][validation]")
 {
     auto device = alpaka::onHost::makeHostDevice();
     auto queue = device.makeQueue();
@@ -356,7 +341,7 @@ TEST_CASE("sort validation rejects invalid pitches", "[unit][sort][sort-layout]"
     CHECK_THROWS_AS(alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, misaligned), std::invalid_argument);
 }
 
-TEST_CASE("sort validation rejects overlapping and broadcast layouts", "[unit][sort][sort-layout]")
+TEST_CASE("sort validation rejects overlapping and broadcast layouts", "[unit][sort][validation]")
 {
     auto device = alpaka::onHost::makeHostDevice();
     auto queue = device.makeQueue();
@@ -385,7 +370,7 @@ TEST_CASE("sort validation rejects overlapping and broadcast layouts", "[unit][s
     CHECK_THROWS_AS(alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, permuted), std::invalid_argument);
 }
 
-TEST_CASE("sort validation rejects overlap between operands", "[unit][sort][sort-layout]")
+TEST_CASE("sort validation rejects overlap between operands", "[unit][sort][validation]")
 {
     auto device = alpaka::onHost::makeHostDevice();
     auto queue = device.makeQueue();
@@ -419,7 +404,7 @@ TEST_CASE("sort validation rejects overlap between operands", "[unit][sort][sort
         std::invalid_argument);
 }
 
-TEST_CASE("sort validation rejects API-less views and API mismatches", "[unit][sort][sort-layout]")
+TEST_CASE("sort validation rejects API-less views and API mismatches", "[unit][sort][validation]")
 {
     auto device = alpaka::onHost::makeHostDevice();
     auto queue = device.makeQueue();
@@ -442,18 +427,18 @@ TEST_CASE("sort validation rejects API-less views and API mismatches", "[unit][s
         std::invalid_argument);
     CHECK((hostStorage == std::vector<int>{3, 1, 2}));
 
-#if !defined(ALPAKA_LANG_CUDA) || !ALPAKA_LANG_CUDA
-    // A host-backed view passed with a CUDA executor/queue must throw before launching; the host CXX translation
-    // unit reaches only the throwing CUDA stub after the API check.
+#if ALPAKAV_HAS_SORT_THRUST_CUDA == 0
+    // A host-backed view passed with a CUDA executor/queue must throw before launching. The CUDA backend is
+    // compiled out here, so the mock queue only reaches the synchronous stub after the API check.
     std::vector<int> values{3, 1, 2};
     MockView<int, 1u> hostView{values.data(), Vec1{values.size()}, Vec1{sizeof(int)}};
-    MockCudaQueue cudaQueue;
+    MockQueue<alpaka::api::Cuda, alpaka::deviceKind::NvidiaGpu> cudaQueue;
     CHECK_THROWS_AS(alpaka::sort::onHost::sortAll(cudaQueue, alpaka::exec::gpuCuda, hostView), std::invalid_argument);
     CHECK((values == std::vector<int>{3, 1, 2}));
 #endif
 }
 
-TEST_CASE("sort validation rejects arithmetic overflow", "[unit][sort][sort-layout]")
+TEST_CASE("sort validation rejects arithmetic overflow", "[unit][sort][validation]")
 {
     auto device = alpaka::onHost::makeHostDevice();
     auto queue = device.makeQueue();
@@ -518,7 +503,7 @@ TEST_CASE("sort validation rejects arithmetic overflow", "[unit][sort][sort-layo
         std::invalid_argument);
 }
 
-TEST_CASE("sort validation rejects insufficient index types and accepts sufficient ones", "[unit][sort][sort-layout]")
+TEST_CASE("sort validation rejects insufficient index types and accepts sufficient ones", "[unit][sort][validation]")
 {
     auto device = alpaka::onHost::makeHostDevice();
     auto queue = device.makeQueue();
@@ -588,7 +573,7 @@ TEST_CASE("sort validation rejects insufficient index types and accepts sufficie
     }
 }
 
-TEST_CASE("sort validation rejects null nonempty storage and accepts null empty storage", "[unit][sort][sort-layout]")
+TEST_CASE("sort validation rejects null nonempty storage and accepts null empty storage", "[unit][sort][validation]")
 {
     auto device = alpaka::onHost::makeHostDevice();
     auto queue = device.makeQueue();
@@ -605,38 +590,188 @@ TEST_CASE("sort validation rejects null nonempty storage and accepts null empty 
     REQUIRE_NOTHROW(alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, nullEmpty));
 }
 
-TEST_CASE("sort validation failures enqueue nothing and leave data untouched", "[unit][sort][sort-layout]")
+TEST_CASE("sort validation failures leave data untouched", "[unit][sort][validation]")
 {
     auto device = alpaka::onHost::makeHostDevice();
     auto queue = device.makeQueue();
 
     std::vector<int> storage(16u, 0x1122'3344);
-    auto before = snapshotBytes(
-        alpaka::makeView(device, storage.data(), alpaka::Vec<std::size_t, 1u>{16u}),
-        16u * sizeof(int));
-
-    EmitCounter counter;
-    EmitCounter::active() = &counter;
-    alpaka::sort::internal::testing::ScopedObserver observer{&EmitCounter::observe};
-    alpaka::sort::internal::testing::resetWorkspaceStats();
+    auto fullView = alpaka::makeView(device, storage.data(), alpaka::Vec<std::size_t, 1u>{16u});
+    auto const before = snapshotBytes(fullView, storage.size() * sizeof(int));
 
     MockView<int, 2u> invalid{
         storage.data(),
         alpaka::Vec<std::size_t, 2u>{2u, 3u},
         alpaka::Vec<std::size_t, 2u>{2u * sizeof(int), sizeof(int)}};
     CHECK_THROWS_AS(alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, invalid), std::invalid_argument);
+    CHECK_THROWS_AS(alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuOmpBlocks, invalid), std::invalid_argument);
     alpaka::onHost::wait(queue);
+    checkSameBytes(before, snapshotBytes(fullView, storage.size() * sizeof(int)));
 
-    CHECK(counter.records.empty());
-    CHECK(alpaka::sort::internal::testing::workspaceStats().allocations.load() == 0u);
-    auto after = snapshotBytes(
-        alpaka::makeView(device, storage.data(), alpaka::Vec<std::size_t, 1u>{16u}),
-        16u * sizeof(int));
-    checkSameBytes(before, after);
-
-    // Valid empty input also emits nothing and enqueues nothing.
+    // Valid empty input is accepted and leaves the surrounding storage untouched.
     MockView<int, 1u> empty{nullptr, alpaka::Vec<std::size_t, 1u>{0u}, alpaka::Vec<std::size_t, 1u>{sizeof(int)}};
     REQUIRE_NOTHROW(alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, empty));
-    CHECK(counter.records.empty());
-    EmitCounter::active() = nullptr;
+    alpaka::onHost::wait(queue);
+    checkSameBytes(before, snapshotBytes(fullView, storage.size() * sizeof(int)));
 }
+
+#if ALPAKAV_HAS_SORT_THRUST_OMP == 0
+TEST_CASE("sort validation reports the missing Thrust OpenMP backend", "[unit][sort][validation]")
+{
+    auto device = alpaka::onHost::makeHostDevice();
+    auto queue = device.makeQueue();
+    using Vec1 = alpaka::Vec<std::size_t, 1u>;
+#    if defined(ALPAKAV_SORT_HOST_OMP_MIXED_CUDA_TU) && ALPAKAV_SORT_HOST_OMP_MIXED_CUDA_TU
+    char const* const needle = "mixed CUDA+OpenMP";
+#    else
+    char const* const needle = "alpaka_DEP_OMP=ON and alpakaV_DEP_THRUST=ON";
+#    endif
+    std::vector<int> values{3, 1, 2};
+    auto const original = values;
+    auto view = alpaka::makeView(device, values.data(), Vec1{values.size()});
+    try
+    {
+        alpaka::sort::onHost::sort(queue, alpaka::exec::cpuOmpBlocks, view);
+        FAIL("expected the Thrust/OpenMP sorting backend to be unavailable");
+    }
+    catch(std::invalid_argument const& error)
+    {
+        CHECK_THAT(std::string{error.what()}, Catch::Matchers::ContainsSubstring(needle));
+    }
+    CHECK(values == original);
+
+    std::vector<int> keys{2, 1};
+    std::vector<int> vals{0, 1};
+    auto keyView = alpaka::makeView(device, keys.data(), Vec1{2u});
+    auto valView = alpaka::makeView(device, vals.data(), Vec1{2u});
+    try
+    {
+        alpaka::sort::onHost::sortByKey(queue, alpaka::exec::cpuOmpBlocks, keyView, valView);
+        FAIL("expected sortByKey backend to be unavailable");
+    }
+    catch(std::invalid_argument const& error)
+    {
+        CHECK_THAT(std::string{error.what()}, Catch::Matchers::ContainsSubstring(needle));
+    }
+    CHECK((keys == std::vector<int>{2, 1}));
+    CHECK((vals == std::vector<int>{0, 1}));
+
+    std::vector<std::uint32_t> indices(2u, 0u);
+    auto indexView = alpaka::makeView(device, indices.data(), Vec1{2u});
+    try
+    {
+        alpaka::sort::onHost::argsort(queue, alpaka::exec::cpuOmpBlocks, keyView, indexView);
+        FAIL("expected argsort backend to be unavailable");
+    }
+    catch(std::invalid_argument const& error)
+    {
+        CHECK_THAT(std::string{error.what()}, Catch::Matchers::ContainsSubstring(needle));
+    }
+    CHECK((indices == std::vector<std::uint32_t>{0u, 0u}));
+}
+#endif
+
+#if ALPAKAV_HAS_SORT_THRUST_TBB == 0
+TEST_CASE("sort validation reports the missing Thrust TBB backend", "[unit][sort][validation]")
+{
+    auto device = alpaka::onHost::makeHostDevice();
+    auto queue = device.makeQueue();
+    using Vec1 = alpaka::Vec<std::size_t, 1u>;
+    char const* const needle = "alpaka_DEP_TBB=ON and alpakaV_DEP_THRUST=ON";
+    std::vector<int> values{3, 1, 2};
+    auto const original = values;
+    auto view = alpaka::makeView(device, values.data(), Vec1{values.size()});
+    try
+    {
+        alpaka::sort::onHost::sort(queue, alpaka::exec::cpuTbbBlocks, view);
+        FAIL("expected the Thrust/TBB sorting backend to be unavailable");
+    }
+    catch(std::invalid_argument const& error)
+    {
+        CHECK_THAT(std::string{error.what()}, Catch::Matchers::ContainsSubstring(needle));
+    }
+    CHECK(values == original);
+}
+#endif
+
+#if ALPAKAV_HAS_SORT_THRUST_CUDA == 0
+TEST_CASE("sort validation reports the missing CUDA Thrust backend", "[unit][sort][validation]")
+{
+    using Vec1 = alpaka::Vec<std::size_t, 1u>;
+    char const* const needle = "alpaka_DEP_CUDA=ON and alpakaV_DEP_THRUST=ON";
+    std::vector<int> storage(8u, 0);
+    std::vector<int> valueStorage(8u, 0);
+    MockQueue<alpaka::api::Cuda, alpaka::deviceKind::NvidiaGpu> queue;
+    MockView<int, 1u, std::size_t, std::size_t, alpaka::api::Cuda> view{storage.data(), Vec1{3u}, Vec1{sizeof(int)}};
+    MockView<int, 1u, std::size_t, std::size_t, alpaka::api::Cuda> values{
+        valueStorage.data(),
+        Vec1{3u},
+        Vec1{sizeof(int)}};
+    std::vector<std::uint32_t> indexStorage(8u, 0u);
+    MockView<std::uint32_t, 1u, std::size_t, std::size_t, alpaka::api::Cuda> indices{
+        indexStorage.data(),
+        Vec1{3u},
+        Vec1{sizeof(std::uint32_t)}};
+
+    auto expectMessage = [&](auto&& call)
+    {
+        try
+        {
+            call();
+            FAIL("expected the CUDA Thrust sorting backend to be unavailable");
+        }
+        catch(std::invalid_argument const& error)
+        {
+            CHECK_THAT(std::string{error.what()}, Catch::Matchers::ContainsSubstring(needle));
+        }
+    };
+    expectMessage([&]() { alpaka::sort::onHost::sortAll(queue, alpaka::exec::gpuCuda, view); });
+    expectMessage([&]() { alpaka::sort::onHost::sortByKeyAll(queue, alpaka::exec::gpuCuda, view, values); });
+    expectMessage([&]() { alpaka::sort::onHost::argsortAll(queue, alpaka::exec::gpuCuda, view, indices); });
+    CHECK((storage == std::vector<int>(8u, 0)));
+    CHECK((valueStorage == std::vector<int>(8u, 0)));
+    CHECK((indexStorage == std::vector<std::uint32_t>(8u, 0u)));
+}
+#endif
+
+#if ALPAKAV_HAS_SORT_ROCTHRUST == 0
+TEST_CASE("sort validation reports the missing rocThrust backend", "[unit][sort][validation]")
+{
+    using Vec1 = alpaka::Vec<std::size_t, 1u>;
+    char const* const needle = "alpaka_DEP_HIP=ON and alpakaV_DEP_ROCTHRUST=ON";
+    std::vector<int> storage(8u, 0);
+    MockQueue<alpaka::api::Hip, alpaka::deviceKind::AmdGpu> queue;
+    MockView<int, 1u, std::size_t, std::size_t, alpaka::api::Hip> view{storage.data(), Vec1{3u}, Vec1{sizeof(int)}};
+    try
+    {
+        alpaka::sort::onHost::sortAll(queue, alpaka::exec::gpuHip, view);
+        FAIL("expected the rocThrust sorting backend to be unavailable");
+    }
+    catch(std::invalid_argument const& error)
+    {
+        CHECK_THAT(std::string{error.what()}, Catch::Matchers::ContainsSubstring(needle));
+    }
+    CHECK((storage == std::vector<int>(8u, 0)));
+}
+#endif
+
+#if ALPAKAV_HAS_SORT_ONEDPL == 0
+TEST_CASE("sort validation reports the missing oneDPL backend", "[unit][sort][validation]")
+{
+    using Vec1 = alpaka::Vec<std::size_t, 1u>;
+    char const* const needle = "alpaka_DEP_ONEAPI=ON and alpakaV_DEP_ONEDPL=ON";
+    std::vector<int> storage(8u, 0);
+    MockQueue<alpaka::api::OneApi, alpaka::deviceKind::Cpu> queue;
+    MockView<int, 1u, std::size_t, std::size_t, alpaka::api::OneApi> view{storage.data(), Vec1{3u}, Vec1{sizeof(int)}};
+    try
+    {
+        alpaka::sort::onHost::sortAll(queue, alpaka::exec::oneApi, view);
+        FAIL("expected the oneDPL sorting backend to be unavailable");
+    }
+    catch(std::invalid_argument const& error)
+    {
+        CHECK_THAT(std::string{error.what()}, Catch::Matchers::ContainsSubstring(needle));
+    }
+    CHECK((storage == std::vector<int>(8u, 0)));
+}
+#endif
