@@ -92,5 +92,6 @@ namespace alpaka::sort::concepts
 
     /** Axis selector tag accepted by the along-axis sorting entry points. */
     template<typename T>
-    concept SortAxis = requires(std::remove_cvref_t<T> axis) { []<unsigned T_Axis>(Axis<T_Axis> const&) {}(axis); };
+    concept SortAxis
+        = requires { requires std::same_as<std::remove_cvref_t<T>, Axis<std::remove_cvref_t<T>::value>>; };
 } // namespace alpaka::sort::concepts
