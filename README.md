@@ -70,6 +70,7 @@ alpaka::onHost::wait(queue);
 - CUDA Toolkit with cuFFT/cuBLAS (for NVIDIA GPU backends, optional)
 - ROCm with rocFFT/rocBLAS (for AMD GPU backends, optional)
 - oneMKL DFT/BLAS and oneAPI (for oneAPI CPU or Intel GPU backends, optional)
+- Thrust, rocThrust and oneDPL (optional, for sorting backends; CUDA Toolkit ships Thrust)
 
 ## Installation
 
@@ -111,13 +112,9 @@ target_link_libraries(your_target PRIVATE alpakaVendor::alpakaVendor)
 | `alpakaV_DEP_ROCFFT` | `OFF`            | Enable rocFFT HIP backend |
 | `alpakaV_DEP_ROCBLAS` | `OFF`         | Enable rocBLAS HIP backend |
 | `alpakaV_DEP_ONEMKL` | `OFF`            | Enable oneMKL DFT and BLAS oneAPI backends |
-| `alpakaV_SORT` | `OFF`            | Enable the sorting module and its tests |
-| `alpakaV_SORT_THRUST_OMP` | `OFF`    | Enable the Thrust OpenMP sorting backend |
-| `alpakaV_SORT_THRUST_TBB` | `OFF`    | Enable the Thrust TBB sorting backend |
-| `alpakaV_SORT_THRUST_CUDA` | `OFF`   | Enable the CUDA Thrust sorting backend (requires OMP) |
-| `alpakaV_SORT_ROCTHRUST` | `OFF`     | Enable the HIP rocThrust sorting backend |
-| `alpakaV_SORT_ONEDPL` | `OFF`        | Enable the oneDPL SYCL CPU and Intel GPU sorting backend |
-| `alpakaV_SORT_REQUIRE_DEVICES` | `OFF` | Fail sort tests instead of skipping when a device is unavailable |
+| `alpakaV_DEP_THRUST` | `ON`             | Enable Thrust host (OpenMP/TBB) and CUDA sorting backends |
+| `alpakaV_DEP_ROCTHRUST` | `OFF`         | Enable rocThrust HIP sorting backend |
+| `alpakaV_DEP_ONEDPL` | `OFF`            | Enable oneDPL oneAPI sorting backend |
 | `alpakaV_TESTS` | `ON` (top-level) | Build tests |
 | `alpakaV_DOCS` | `OFF`            | Build documentation |
 
