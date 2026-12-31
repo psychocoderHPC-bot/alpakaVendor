@@ -1,6 +1,6 @@
 /*
- * SPDX-FileCopyrightText: René Widera
- * SPDX-License-Identifier: MPL-2.0
+ * SPDX-FileCopyrightText: Rene Widera
+ * SPDX-License-Identifier: ISC
  *
  * Tutorial: sorting examples.
  */
