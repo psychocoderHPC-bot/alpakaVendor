@@ -452,8 +452,7 @@ namespace alpaka::sort::onHost
      * @throws std::invalid_argument on invalid views or unsupported backends.
      * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
      */
-    void sortAll(auto& queue, internal::SortView auto& data)
-        requires internal::SortCompare<Less, internal::Element_t<decltype(data)>>
+    void sortAll(auto& queue, internal::SortViewWithLess auto& data)
     {
         sortAll(queue, data, Less{});
     }
@@ -487,8 +486,7 @@ namespace alpaka::sort::onHost
      * @throws std::invalid_argument on invalid views or unsupported backends.
      * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
      */
-    void sortAll(auto& queue, alpaka::concepts::Executor auto const exec, internal::SortView auto& data)
-        requires internal::SortCompare<Less, internal::Element_t<decltype(data)>>
+    void sortAll(auto& queue, alpaka::concepts::Executor auto const exec, internal::SortViewWithLess auto& data)
     {
         sortAll(queue, exec, data, Less{});
     }
@@ -530,8 +528,7 @@ namespace alpaka::sort::onHost
      * @throws std::invalid_argument on invalid views, out-of-range @p axis, or unsupported backends.
      * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
      */
-    void sortAlong(auto& queue, internal::SortView auto& data, internal::SortAxis auto axis)
-        requires internal::SortCompare<Less, internal::Element_t<decltype(data)>>
+    void sortAlong(auto& queue, internal::SortViewWithLess auto& data, internal::SortAxis auto axis)
     {
         sortAlong(queue, data, axis, Less{});
     }
@@ -582,8 +579,8 @@ namespace alpaka::sort::onHost
     void sortAlong(
         auto& queue,
         alpaka::concepts::Executor auto const exec,
-        internal::SortView auto& data,
-        internal::SortAxis auto axis) requires internal::SortCompare<Less, internal::Element_t<decltype(data)>>
+        internal::SortViewWithLess auto& data,
+        internal::SortAxis auto axis)
     {
         sortAlong(queue, exec, data, axis, Less{});
     }
@@ -619,8 +616,7 @@ namespace alpaka::sort::onHost
      * @throws std::invalid_argument on invalid views or unsupported backends.
      * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
      */
-    void sort(auto& queue, internal::SortView auto& data)
-        requires internal::SortCompare<Less, internal::Element_t<decltype(data)>>
+    void sort(auto& queue, internal::SortViewWithLess auto& data)
     {
         sort(queue, data, Less{});
     }
@@ -658,8 +654,7 @@ namespace alpaka::sort::onHost
      * @throws std::invalid_argument on invalid views or unsupported backends.
      * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
      */
-    void sort(auto& queue, alpaka::concepts::Executor auto const exec, internal::SortView auto& data)
-        requires internal::SortCompare<Less, internal::Element_t<decltype(data)>>
+    void sort(auto& queue, alpaka::concepts::Executor auto const exec, internal::SortViewWithLess auto& data)
     {
         sort(queue, exec, data, Less{});
     }
@@ -693,8 +688,7 @@ namespace alpaka::sort::onHost
      * @throws std::invalid_argument on invalid views or unsupported backends.
      * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
      */
-    void stableSortAll(auto& queue, internal::SortView auto& data)
-        requires internal::SortCompare<Less, internal::Element_t<decltype(data)>>
+    void stableSortAll(auto& queue, internal::SortViewWithLess auto& data)
     {
         stableSortAll(queue, data, Less{});
     }
@@ -733,8 +727,7 @@ namespace alpaka::sort::onHost
      * @throws std::invalid_argument on invalid views or unsupported backends.
      * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
      */
-    void stableSortAll(auto& queue, alpaka::concepts::Executor auto const exec, internal::SortView auto& data)
-        requires internal::SortCompare<Less, internal::Element_t<decltype(data)>>
+    void stableSortAll(auto& queue, alpaka::concepts::Executor auto const exec, internal::SortViewWithLess auto& data)
     {
         stableSortAll(queue, exec, data, Less{});
     }
@@ -776,8 +769,7 @@ namespace alpaka::sort::onHost
      * @throws std::invalid_argument on invalid views, out-of-range @p axis, or unsupported backends.
      * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
      */
-    void stableSortAlong(auto& queue, internal::SortView auto& data, internal::SortAxis auto axis)
-        requires internal::SortCompare<Less, internal::Element_t<decltype(data)>>
+    void stableSortAlong(auto& queue, internal::SortViewWithLess auto& data, internal::SortAxis auto axis)
     {
         stableSortAlong(queue, data, axis, Less{});
     }
@@ -828,8 +820,8 @@ namespace alpaka::sort::onHost
     void stableSortAlong(
         auto& queue,
         alpaka::concepts::Executor auto const exec,
-        internal::SortView auto& data,
-        internal::SortAxis auto axis) requires internal::SortCompare<Less, internal::Element_t<decltype(data)>>
+        internal::SortViewWithLess auto& data,
+        internal::SortAxis auto axis)
     {
         stableSortAlong(queue, exec, data, axis, Less{});
     }
@@ -865,8 +857,7 @@ namespace alpaka::sort::onHost
      * @throws std::invalid_argument on invalid views or unsupported backends.
      * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
      */
-    void stableSort(auto& queue, internal::SortView auto& data)
-        requires internal::SortCompare<Less, internal::Element_t<decltype(data)>>
+    void stableSort(auto& queue, internal::SortViewWithLess auto& data)
     {
         stableSort(queue, data, Less{});
     }
@@ -907,8 +898,7 @@ namespace alpaka::sort::onHost
      * @throws std::invalid_argument on invalid views or unsupported backends.
      * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
      */
-    void stableSort(auto& queue, alpaka::concepts::Executor auto const exec, internal::SortView auto& data)
-        requires internal::SortCompare<Less, internal::Element_t<decltype(data)>>
+    void stableSort(auto& queue, alpaka::concepts::Executor auto const exec, internal::SortViewWithLess auto& data)
     {
         stableSort(queue, exec, data, Less{});
     }
@@ -954,8 +944,7 @@ namespace alpaka::sort::onHost
      * @throws std::invalid_argument on invalid or overlapping views or unsupported backends.
      * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
      */
-    void sortByKeyAll(auto& queue, internal::SortView auto& keys, internal::SortView auto& values)
-        requires internal::SortCompare<Less, internal::Element_t<decltype(keys)>>
+    void sortByKeyAll(auto& queue, internal::SortViewWithLess auto& keys, internal::SortView auto& values)
     {
         sortByKeyAll(queue, keys, values, Less{});
     }
@@ -1006,8 +995,8 @@ namespace alpaka::sort::onHost
     void sortByKeyAll(
         auto& queue,
         alpaka::concepts::Executor auto const exec,
-        internal::SortView auto& keys,
-        internal::SortView auto& values) requires internal::SortCompare<Less, internal::Element_t<decltype(keys)>>
+        internal::SortViewWithLess auto& keys,
+        internal::SortView auto& values)
     {
         sortByKeyAll(queue, exec, keys, values, Less{});
     }
@@ -1058,9 +1047,9 @@ namespace alpaka::sort::onHost
      */
     void sortByKeyAlong(
         auto& queue,
-        internal::SortView auto& keys,
+        internal::SortViewWithLess auto& keys,
         internal::SortView auto& values,
-        internal::SortAxis auto axis) requires internal::SortCompare<Less, internal::Element_t<decltype(keys)>>
+        internal::SortAxis auto axis)
     {
         sortByKeyAlong(queue, keys, values, axis, Less{});
     }
@@ -1115,9 +1104,9 @@ namespace alpaka::sort::onHost
     void sortByKeyAlong(
         auto& queue,
         alpaka::concepts::Executor auto const exec,
-        internal::SortView auto& keys,
+        internal::SortViewWithLess auto& keys,
         internal::SortView auto& values,
-        internal::SortAxis auto axis) requires internal::SortCompare<Less, internal::Element_t<decltype(keys)>>
+        internal::SortAxis auto axis)
     {
         sortByKeyAlong(queue, exec, keys, values, axis, Less{});
     }
@@ -1155,8 +1144,7 @@ namespace alpaka::sort::onHost
      * @throws std::invalid_argument on invalid or overlapping views or unsupported backends.
      * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
      */
-    void sortByKey(auto& queue, internal::SortView auto& keys, internal::SortView auto& values)
-        requires internal::SortCompare<Less, internal::Element_t<decltype(keys)>>
+    void sortByKey(auto& queue, internal::SortViewWithLess auto& keys, internal::SortView auto& values)
     {
         sortByKey(queue, keys, values, Less{});
     }
@@ -1203,8 +1191,8 @@ namespace alpaka::sort::onHost
     void sortByKey(
         auto& queue,
         alpaka::concepts::Executor auto const exec,
-        internal::SortView auto& keys,
-        internal::SortView auto& values) requires internal::SortCompare<Less, internal::Element_t<decltype(keys)>>
+        internal::SortViewWithLess auto& keys,
+        internal::SortView auto& values)
     {
         sortByKey(queue, exec, keys, values, Less{});
     }
@@ -1248,8 +1236,7 @@ namespace alpaka::sort::onHost
      * @throws std::invalid_argument on invalid or overlapping views or unsupported backends.
      * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
      */
-    void stableSortByKeyAll(auto& queue, internal::SortView auto& keys, internal::SortView auto& values)
-        requires internal::SortCompare<Less, internal::Element_t<decltype(keys)>>
+    void stableSortByKeyAll(auto& queue, internal::SortViewWithLess auto& keys, internal::SortView auto& values)
     {
         stableSortByKeyAll(queue, keys, values, Less{});
     }
@@ -1302,8 +1289,8 @@ namespace alpaka::sort::onHost
     void stableSortByKeyAll(
         auto& queue,
         alpaka::concepts::Executor auto const exec,
-        internal::SortView auto& keys,
-        internal::SortView auto& values) requires internal::SortCompare<Less, internal::Element_t<decltype(keys)>>
+        internal::SortViewWithLess auto& keys,
+        internal::SortView auto& values)
     {
         stableSortByKeyAll(queue, exec, keys, values, Less{});
     }
@@ -1356,9 +1343,9 @@ namespace alpaka::sort::onHost
      */
     void stableSortByKeyAlong(
         auto& queue,
-        internal::SortView auto& keys,
+        internal::SortViewWithLess auto& keys,
         internal::SortView auto& values,
-        internal::SortAxis auto axis) requires internal::SortCompare<Less, internal::Element_t<decltype(keys)>>
+        internal::SortAxis auto axis)
     {
         stableSortByKeyAlong(queue, keys, values, axis, Less{});
     }
@@ -1415,9 +1402,9 @@ namespace alpaka::sort::onHost
     void stableSortByKeyAlong(
         auto& queue,
         alpaka::concepts::Executor auto const exec,
-        internal::SortView auto& keys,
+        internal::SortViewWithLess auto& keys,
         internal::SortView auto& values,
-        internal::SortAxis auto axis) requires internal::SortCompare<Less, internal::Element_t<decltype(keys)>>
+        internal::SortAxis auto axis)
     {
         stableSortByKeyAlong(queue, exec, keys, values, axis, Less{});
     }
@@ -1455,8 +1442,7 @@ namespace alpaka::sort::onHost
      * @throws std::invalid_argument on invalid or overlapping views or unsupported backends.
      * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
      */
-    void stableSortByKey(auto& queue, internal::SortView auto& keys, internal::SortView auto& values)
-        requires internal::SortCompare<Less, internal::Element_t<decltype(keys)>>
+    void stableSortByKey(auto& queue, internal::SortViewWithLess auto& keys, internal::SortView auto& values)
     {
         stableSortByKey(queue, keys, values, Less{});
     }
@@ -1503,8 +1489,8 @@ namespace alpaka::sort::onHost
     void stableSortByKey(
         auto& queue,
         alpaka::concepts::Executor auto const exec,
-        internal::SortView auto& keys,
-        internal::SortView auto& values) requires internal::SortCompare<Less, internal::Element_t<decltype(keys)>>
+        internal::SortViewWithLess auto& keys,
+        internal::SortView auto& values)
     {
         stableSortByKey(queue, exec, keys, values, Less{});
     }
@@ -1550,8 +1536,7 @@ namespace alpaka::sort::onHost
      * @throws std::invalid_argument on invalid or overlapping views or unsupported backends.
      * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
      */
-    void argsortAll(auto& queue, internal::SortView auto const& keys, internal::SortView auto& indices)
-        requires internal::SortCompare<Less, internal::Element_t<decltype(keys)>>
+    void argsortAll(auto& queue, internal::SortViewWithLess auto const& keys, internal::SortView auto& indices)
     {
         argsortAll(queue, keys, indices, Less{});
     }
@@ -1602,8 +1587,8 @@ namespace alpaka::sort::onHost
     void argsortAll(
         auto& queue,
         alpaka::concepts::Executor auto const exec,
-        internal::SortView auto const& keys,
-        internal::SortView auto& indices) requires internal::SortCompare<Less, internal::Element_t<decltype(keys)>>
+        internal::SortViewWithLess auto const& keys,
+        internal::SortView auto& indices)
     {
         argsortAll(queue, exec, keys, indices, Less{});
     }
@@ -1656,9 +1641,9 @@ namespace alpaka::sort::onHost
      */
     void argsortAlong(
         auto& queue,
-        internal::SortView auto const& keys,
+        internal::SortViewWithLess auto const& keys,
         internal::SortView auto& indices,
-        internal::SortAxis auto axis) requires internal::SortCompare<Less, internal::Element_t<decltype(keys)>>
+        internal::SortAxis auto axis)
     {
         argsortAlong(queue, keys, indices, axis, Less{});
     }
@@ -1715,9 +1700,9 @@ namespace alpaka::sort::onHost
     void argsortAlong(
         auto& queue,
         alpaka::concepts::Executor auto const exec,
-        internal::SortView auto const& keys,
+        internal::SortViewWithLess auto const& keys,
         internal::SortView auto& indices,
-        internal::SortAxis auto axis) requires internal::SortCompare<Less, internal::Element_t<decltype(keys)>>
+        internal::SortAxis auto axis)
     {
         argsortAlong(queue, exec, keys, indices, axis, Less{});
     }
@@ -1757,8 +1742,7 @@ namespace alpaka::sort::onHost
      * @throws std::invalid_argument on invalid or overlapping views or unsupported backends.
      * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
      */
-    void argsort(auto& queue, internal::SortView auto const& keys, internal::SortView auto& indices)
-        requires internal::SortCompare<Less, internal::Element_t<decltype(keys)>>
+    void argsort(auto& queue, internal::SortViewWithLess auto const& keys, internal::SortView auto& indices)
     {
         argsort(queue, keys, indices, Less{});
     }
@@ -1807,8 +1791,8 @@ namespace alpaka::sort::onHost
     void argsort(
         auto& queue,
         alpaka::concepts::Executor auto const exec,
-        internal::SortView auto const& keys,
-        internal::SortView auto& indices) requires internal::SortCompare<Less, internal::Element_t<decltype(keys)>>
+        internal::SortViewWithLess auto const& keys,
+        internal::SortView auto& indices)
     {
         argsort(queue, exec, keys, indices, Less{});
     }
@@ -1853,8 +1837,7 @@ namespace alpaka::sort::onHost
      * @throws std::invalid_argument on invalid or overlapping views or unsupported backends.
      * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
      */
-    void stableArgsortAll(auto& queue, internal::SortView auto const& keys, internal::SortView auto& indices)
-        requires internal::SortCompare<Less, internal::Element_t<decltype(keys)>>
+    void stableArgsortAll(auto& queue, internal::SortViewWithLess auto const& keys, internal::SortView auto& indices)
     {
         stableArgsortAll(queue, keys, indices, Less{});
     }
@@ -1905,8 +1888,8 @@ namespace alpaka::sort::onHost
     void stableArgsortAll(
         auto& queue,
         alpaka::concepts::Executor auto const exec,
-        internal::SortView auto const& keys,
-        internal::SortView auto& indices) requires internal::SortCompare<Less, internal::Element_t<decltype(keys)>>
+        internal::SortViewWithLess auto const& keys,
+        internal::SortView auto& indices)
     {
         stableArgsortAll(queue, exec, keys, indices, Less{});
     }
@@ -1959,9 +1942,9 @@ namespace alpaka::sort::onHost
      */
     void stableArgsortAlong(
         auto& queue,
-        internal::SortView auto const& keys,
+        internal::SortViewWithLess auto const& keys,
         internal::SortView auto& indices,
-        internal::SortAxis auto axis) requires internal::SortCompare<Less, internal::Element_t<decltype(keys)>>
+        internal::SortAxis auto axis)
     {
         stableArgsortAlong(queue, keys, indices, axis, Less{});
     }
@@ -2018,9 +2001,9 @@ namespace alpaka::sort::onHost
     void stableArgsortAlong(
         auto& queue,
         alpaka::concepts::Executor auto const exec,
-        internal::SortView auto const& keys,
+        internal::SortViewWithLess auto const& keys,
         internal::SortView auto& indices,
-        internal::SortAxis auto axis) requires internal::SortCompare<Less, internal::Element_t<decltype(keys)>>
+        internal::SortAxis auto axis)
     {
         stableArgsortAlong(queue, exec, keys, indices, axis, Less{});
     }
@@ -2063,8 +2046,7 @@ namespace alpaka::sort::onHost
      * @throws std::invalid_argument on invalid or overlapping views or unsupported backends.
      * @note Enqueued on @p queue; call ``alpaka::onHost::wait(queue)`` before reading results.
      */
-    void stableArgsort(auto& queue, internal::SortView auto const& keys, internal::SortView auto& indices)
-        requires internal::SortCompare<Less, internal::Element_t<decltype(keys)>>
+    void stableArgsort(auto& queue, internal::SortViewWithLess auto const& keys, internal::SortView auto& indices)
     {
         stableArgsort(queue, keys, indices, Less{});
     }
@@ -2113,8 +2095,8 @@ namespace alpaka::sort::onHost
     void stableArgsort(
         auto& queue,
         alpaka::concepts::Executor auto const exec,
-        internal::SortView auto const& keys,
-        internal::SortView auto& indices) requires internal::SortCompare<Less, internal::Element_t<decltype(keys)>>
+        internal::SortViewWithLess auto const& keys,
+        internal::SortView auto& indices)
     {
         stableArgsort(queue, exec, keys, indices, Less{});
     }

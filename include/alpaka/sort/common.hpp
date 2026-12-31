@@ -93,6 +93,10 @@ namespace alpaka::sort::internal
     concept SortCompare = std::copy_constructible<std::remove_cvref_t<T>>
                           && std::invocable<std::remove_cvref_t<T> const&, T_Key const&, T_Key const&>;
 
+    /** View whose element type can be ordered by the default ``Less`` comparator. */
+    template<typename T_View>
+    concept SortViewWithLess = SortView<T_View> && SortCompare<Less, Element_t<T_View>>;
+
     /** Compile-time axis index carried by an ``alpaka::sort::Axis`` tag. */
     template<typename T>
     struct AxisIndex;
