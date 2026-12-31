@@ -33,7 +33,8 @@
 
 // In a mixed CUDA+OMP build the single Thrust target selects THRUST_DEVICE_SYSTEM=CUDA; a host C++ translation
 // unit that asks for cpuOmpBlocks receives an actionable diagnostic instead of pulling in CUDA Thrust headers.
-#if defined(ALPAKAV_SORT_THRUST_CUDA) && ALPAKAV_SORT_THRUST_CUDA && !(defined(ALPAKA_LANG_CUDA) && ALPAKA_LANG_CUDA)
+#if defined(ALPAKAV_SORT_THRUST_CUDA) && ALPAKAV_SORT_THRUST_CUDA && defined(ALPAKAV_SORT_THRUST_OMP)                 \
+    && ALPAKAV_SORT_THRUST_OMP && !(defined(ALPAKA_LANG_CUDA) && ALPAKA_LANG_CUDA)
 #    define ALPAKAV_SORT_HOST_OMP_MIXED_CUDA_TU 1
 #else
 #    define ALPAKAV_SORT_HOST_OMP_MIXED_CUDA_TU 0

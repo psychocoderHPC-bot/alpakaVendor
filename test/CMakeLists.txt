@@ -261,9 +261,12 @@ void fixture(auto const& xd)
     set_tests_properties(blas_descriptor_narrowing_guard_int32_t_casts PROPERTIES WILL_FAIL TRUE)
 endfunction()
 
-# Negative compile-time contract for the sorting API (wrong rank for argsort, non-integral index type and a
-# rank-mismatch Along call). The TU is compiled with ALPAKAV_SORT_TEST_NEGATIVE and is expected to fail; WILL_FAIL
-# turns the build failure into a passing CTest entry.
+# Negative compile-time contracts for the sorting API (rank and shape mismatches, const output and index views,
+# non-integral or bool indices, non-trivially-copyable elements, non-copyable or non-invocable comparators,
+# unsupported executor/API combinations and 1D short aliases on multidimensional views). The TU is compiled with
+# ALPAKAV_SORT_TEST_NEGATIVE and is expected to fail; WILL_FAIL turns the build failure into a passing CTest entry.
+# The valid public calls are compiled normally by unit/sort/compileContracts.cpp, so an unrelated compile failure
+# cannot silently satisfy this target.
 function(alpakaV_add_sort_negative_contract_check)
     set(test_target_name "unit_test_sort_negativeContracts_neg")
     add_executable(${test_target_name} EXCLUDE_FROM_ALL "${CMAKE_CURRENT_SOURCE_DIR}/negativeSort/sortContracts.cpp")

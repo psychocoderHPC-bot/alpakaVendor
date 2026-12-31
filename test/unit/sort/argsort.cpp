@@ -254,6 +254,42 @@ TEMPLATE_LIST_TEST_CASE("argsort layouts padding guards and axis local indices",
                 = downloadFromDevice<std::uint32_t>(queue, hostDevice, indexBuffer, indicesOriginal.size());
             CHECK((stableIndices == std::vector<std::uint32_t>{1u, 2u, 0u, 2u, 0u, 1u}));
 
+            uploadToDevice(queue, hostDevice, keyBuffer, keysOriginal);
+            uploadToDevice(queue, hostDevice, indexBuffer, indicesOriginal);
+            alpaka::sort::onHost::stableArgsortAlong(queue, exec, keyView, indexView, alpaka::sort::Axis<0>{});
+            auto stableAxis0Indices
+                = downloadFromDevice<std::uint32_t>(queue, hostDevice, indexBuffer, indicesOriginal.size());
+            CHECK((stableAxis0Indices == std::vector<std::uint32_t>{1u, 0u, 1u, 0u, 1u, 0u}));
+            auto stableAxis0Keys = downloadFromDevice<std::int32_t>(queue, hostDevice, keyBuffer, keysOriginal.size());
+            auto stableAxis0HostKeyView = alpaka::makeView(hostDevice, stableAxis0Keys.data(), Vec2{2u, 3u});
+            auto stableAxis0HostIndexView = alpaka::makeView(hostDevice, stableAxis0Indices.data(), Vec2{2u, 3u});
+            checkSameBytes(
+                snapshotBytes(originalHostKeyView, keysOriginal.size() * sizeof(std::int32_t)),
+                snapshotBytes(stableAxis0HostKeyView, keysOriginal.size() * sizeof(std::int32_t)));
+            checkAxisArgsort<0u>(
+                originalHostKeyView,
+                stableAxis0HostKeyView,
+                stableAxis0HostIndexView,
+                std::less<std::int32_t>{},
+                true);
+
+            // Stable argsortAll directly on a multidimensional view with duplicate keys.
+            std::vector<std::int32_t> const stableAllKeys{5, 1, 4, 2, 3, 2};
+            std::vector<std::uint32_t> const stableAllIndices(6u, IndexSentinel);
+            uploadToDevice(queue, hostDevice, keyBuffer, stableAllKeys);
+            uploadToDevice(queue, hostDevice, indexBuffer, stableAllIndices);
+            alpaka::sort::onHost::stableArgsortAll(queue, exec, keyView, indexView);
+            auto stableAllKeysResult
+                = downloadFromDevice<std::int32_t>(queue, hostDevice, keyBuffer, stableAllKeys.size());
+            auto stableAllIndexResult
+                = downloadFromDevice<std::uint32_t>(queue, hostDevice, indexBuffer, stableAllIndices.size());
+            checkArgsortResult(
+                stableAllKeysResult,
+                stableAllIndexResult,
+                stableAllKeys,
+                std::less<std::int32_t>{},
+                true);
+
             // 3D axis local ranges.
             std::vector<std::int32_t> const keys3 = makeData<std::int32_t>(Distribution::RandomSeeded, 24u, 191u);
             std::vector<std::uint32_t> const indices3(24u, 0u);

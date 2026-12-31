@@ -239,8 +239,6 @@ TEST_CASE("sort validation rejects zero dimensional and out of range axis", "[un
     CHECK_THROWS_AS(
         alpaka::sort::onHost::argsortAlong(queue, alpaka::exec::cpuSerial, keys, indices, alpaka::sort::Axis<1>{}),
         std::invalid_argument);
-    CHECK_THROWS_AS(alpaka::sort::internal::validateAxis(2u, 2u, "test"), std::invalid_argument);
-    REQUIRE_NOTHROW(alpaka::sort::internal::validateAxis(1u, 2u, "test"));
 }
 
 TEST_CASE("sort validation rejects mismatched shapes", "[unit][sort][validation]")

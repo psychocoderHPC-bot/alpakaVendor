@@ -280,22 +280,6 @@ namespace alpakaVendor::test::sort
         return alpaka::onHost::alloc<T>(device, alpaka::Vec<std::size_t, 1u>{count == 0u ? 1u : count});
     }
 
-    /** Allocate a buffer that both the device and the host can access directly where supported.
-     *
-     * ROCm 7.2.0 on gfx1100 rejects hipMallocManaged with hipErrorOutOfMemory, so HIP keeps the device allocator;
-     * tests that need host access on HIP stage through explicit queue copies instead.
-     */
-    template<typename T, typename T_Device>
-    [[nodiscard]] inline auto allocHostVisible(T_Device const& device, std::size_t count)
-    {
-        using Api = std::remove_cvref_t<decltype(alpaka::getApi(device))>;
-        auto const extents = alpaka::Vec<std::size_t, 1u>{count == 0u ? 1u : count};
-        if constexpr(std::same_as<Api, alpaka::api::Cuda> || std::same_as<Api, alpaka::api::OneApi>)
-            return alpaka::onHost::allocUnified<T>(device, extents);
-        else
-            return alpaka::onHost::alloc<T>(device, extents);
-    }
-
     /** Whether the device supports double precision sorting; oneAPI devices are queried for the fp64 aspect. */
     template<typename T_Device>
     inline bool deviceSupportsDouble(T_Device const& device)

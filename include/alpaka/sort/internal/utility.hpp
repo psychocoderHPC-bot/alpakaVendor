@@ -146,24 +146,6 @@ namespace alpaka::sort::internal
         return stream.str();
     }
 
-    /** Defensive runtime axis range check used by validation-layer unit tests. */
-    inline void validateAxis(unsigned axis, unsigned rank, char const* opName)
-    {
-        if(axis >= rank)
-            fail(
-                opName,
-                "axis " + toText(axis) + " is out of range for rank " + toText(rank) + ". The valid range is [0, "
-                    + toText(rank) + ").");
-    }
-
-    /** Backend-independent element and index type predicates. */
-    template<typename T>
-    inline constexpr bool isSortableElement = detail::SortElement<std::remove_cv_t<T>>;
-
-    template<typename T>
-    inline constexpr bool isValidIndexType = detail::SortIndex<std::remove_cv_t<T>> && !std::is_const_v<T>
-                                             && sizeof(std::remove_cv_t<T>) <= sizeof(std::uint64_t);
-
     /** Overflow-checked addition in the 64-bit metadata arithmetic domain. */
     [[nodiscard]] constexpr std::uint64_t checkedAdd(
         std::uint64_t a,
@@ -188,30 +170,6 @@ namespace alpaka::sort::internal
             throw std::invalid_argument(
                 std::string{"alpaka::sort: "} + opName + ": " + what + " overflows 64-bit arithmetic.");
         return a * b;
-    }
-
-    /** Checked conversion of an integral metadata value to ``std::uint64_t``. */
-    template<std::integral T_Value>
-    [[nodiscard]] constexpr std::uint64_t checkedCast(T_Value value, char const* opName, char const* what)
-    {
-        if constexpr(std::is_signed_v<T_Value>)
-        {
-            if(value < 0)
-                throw std::invalid_argument(
-                    std::string{"alpaka::sort: "} + opName + ": " + what + " must not be negative.");
-        }
-        return static_cast<std::uint64_t>(value);
-    }
-
-    /** Checked conversion of a metadata value to ``std::size_t``. */
-    template<std::integral T_Value>
-    [[nodiscard]] constexpr std::size_t checkedToSize(T_Value value, char const* opName, char const* what)
-    {
-        std::uint64_t const converted = checkedCast(value, opName, what);
-        if(converted > static_cast<std::uint64_t>(std::numeric_limits<std::size_t>::max()))
-            throw std::invalid_argument(
-                std::string{"alpaka::sort: "} + opName + ": " + what + " exceeds the size_t range.");
-        return static_cast<std::size_t>(converted);
     }
 
     /** Checked conversion of a count/offset to ``std::ptrdiff_t``. */

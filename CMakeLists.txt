@@ -169,8 +169,6 @@ target_compile_definitions(
         ALPAKAV_SORT_THRUST_OMP=$<BOOL:${_alpakaV_sort_thrust_omp}>
         ALPAKAV_SORT_THRUST_TBB=$<BOOL:${_alpakaV_sort_thrust_tbb}>
         ALPAKAV_SORT_THRUST_CUDA=$<BOOL:${_alpakaV_sort_thrust_cuda}>
-        ALPAKAV_SORT_ROCTHRUST=$<BOOL:${alpakaV_DEP_ROCTHRUST}>
-        ALPAKAV_SORT_ONEDPL=$<BOOL:${alpakaV_DEP_ONEDPL}>
 )
 if(alpakaV_DEP_FFTW)
     target_link_libraries(alpakaVendor INTERFACE PkgConfig::FFTW3)
