@@ -18,7 +18,7 @@
 
 namespace alpaka::sort::internal
 {
-    /** Backend tag for the oneDPL/SYCL device backend. */
+    /** Backend tag for the oneDPL device backend. */
     struct OneDplBackendTag
     {
     };
@@ -59,10 +59,23 @@ namespace alpaka::sort::internal
 
 namespace alpaka::sort::internal::oneapi_device
 {
-    inline sycl::event submitCompletionMarker(sycl::queue& queue)
+    /** Enqueue an alpaka kernel over a one-dimensional frame specification. */
+    template<typename T_Queue, typename T_Kernel, typename... T_Args>
+    inline void enqueueKernel(T_Queue& queue, std::size_t count, T_Kernel kernel, T_Args&&... args)
     {
-        // Submitted outside any handler on the queue after all sorting, index and scatter work.
-        return queue.submit([&](sycl::handler& cgh) { cgh.single_task([=]() {}); });
+        auto const frameSpec = alpaka::onHost::getFrameSpec(
+            queue.getDevice(),
+            alpaka::exec::OneApi{},
+            alpaka::Vec<std::size_t, 1u>{count});
+        queue.enqueue(frameSpec, alpaka::KernelBundle{kernel, ALPAKA_FORWARD(args)...});
+    }
+
+    /** Enqueue an empty marker that the alpaka queue tracks as its last completion event. */
+    template<typename T_Queue>
+    inline void enqueueCompletionMarker(T_Queue& queue)
+    {
+        auto event = queue.getDevice().makeEvent();
+        queue.enqueue(event);
     }
 
     template<typename T_Key, typename T_Compare>
@@ -108,76 +121,184 @@ namespace alpaka::sort::internal::oneapi_device
             oneapi::dpl::sort_by_key(policy, keys, keys + count, values, compare);
     }
 
+    /** Copy the row-major logical elements of a descriptor into a packed buffer. */
     template<typename T_Descriptor, typename T_Destination>
-    inline void gatherLogical(
-        sycl::queue& queue,
+    struct GatherLogicalKernel
+    {
+        ALPAKA_FN_ACC void operator()(
+            alpaka::onAcc::concepts::Acc auto const& acc,
+            T_Descriptor descriptor,
+            std::size_t count,
+            T_Destination* destination) const
+        {
+            for(auto const [flat] :
+                alpaka::onAcc::makeIdxMap(acc, alpaka::onAcc::worker::threadsInGrid, alpaka::IdxRange{count}))
+                destination[flat] = descriptor.data[descriptor.offset(flat)];
+        }
+    };
+
+    /** Scatter a packed buffer back into the row-major logical elements of a descriptor. */
+    template<typename T_Source, typename T_Descriptor>
+    struct ScatterLogicalKernel
+    {
+        ALPAKA_FN_ACC void operator()(
+            alpaka::onAcc::concepts::Acc auto const& acc,
+            T_Source const* source,
+            std::size_t count,
+            T_Descriptor descriptor) const
+        {
+            for(auto const [flat] :
+                alpaka::onAcc::makeIdxMap(acc, alpaka::onAcc::worker::threadsInGrid, alpaka::IdxRange{count}))
+                descriptor.data[descriptor.offset(flat)] = source[flat];
+        }
+    };
+
+    /** Copy count elements with a constant element stride into a packed buffer. */
+    template<typename T_Value, typename T_Destination>
+    struct GatherStridedKernel
+    {
+        ALPAKA_FN_ACC void operator()(
+            alpaka::onAcc::concepts::Acc auto const& acc,
+            T_Value* base,
+            std::size_t stride,
+            std::size_t count,
+            T_Destination* destination) const
+        {
+            for(auto const [k] :
+                alpaka::onAcc::makeIdxMap(acc, alpaka::onAcc::worker::threadsInGrid, alpaka::IdxRange{count}))
+                destination[k] = base[k * stride];
+        }
+    };
+
+    /** Scatter a packed buffer with a constant element stride. */
+    template<typename T_Source, typename T_Value>
+    struct ScatterStridedKernel
+    {
+        ALPAKA_FN_ACC void operator()(
+            alpaka::onAcc::concepts::Acc auto const& acc,
+            T_Source const* source,
+            std::size_t count,
+            T_Value* base,
+            std::size_t stride) const
+        {
+            for(auto const [k] :
+                alpaka::onAcc::makeIdxMap(acc, alpaka::onAcc::worker::threadsInGrid, alpaka::IdxRange{count}))
+                base[k * stride] = source[k];
+        }
+    };
+
+    /** Write the identity permutation 0..count-1 into an index buffer. */
+    template<typename T_Index>
+    struct IndexIotaKernel
+    {
+        ALPAKA_FN_ACC void operator()(
+            alpaka::onAcc::concepts::Acc auto const& acc,
+            std::size_t count,
+            T_Index* destination) const
+        {
+            for(auto const [flat] :
+                alpaka::onAcc::makeIdxMap(acc, alpaka::onAcc::worker::threadsInGrid, alpaka::IdxRange{count}))
+                destination[flat] = static_cast<T_Index>(flat);
+        }
+    };
+
+    /** Write index zero into the single output position of a length-one all-argsort or every axis-slice base. */
+    template<typename T_Scope, typename T_IndexDesc>
+    struct TrivialIndexZeroKernel
+    {
+        ALPAKA_FN_ACC void operator()(alpaka::onAcc::concepts::Acc auto const& acc, T_IndexDesc indices) const
+        {
+            using Index = typename T_IndexDesc::element_type;
+            if constexpr(T_Scope::isAlong)
+            {
+                auto const geometry = sliceGeometry<T_Scope::axis>(indices);
+                for(auto const [slice] : alpaka::onAcc::makeIdxMap(
+                        acc,
+                        alpaka::onAcc::worker::threadsInGrid,
+                        alpaka::IdxRange{geometry.sliceCount}))
+                    *indices.sliceBase(slice, T_Scope::axis) = Index{0};
+            }
+            else
+            {
+                for([[maybe_unused]] auto const [flat] : alpaka::onAcc::makeIdxMap(
+                        acc,
+                        alpaka::onAcc::worker::threadsInGrid,
+                        alpaka::IdxRange{std::size_t{1u}}))
+                    indices.data[indices.offset(0u)] = Index{0};
+            }
+        }
+    };
+
+    template<typename T_Queue, typename T_Descriptor, typename T_Destination>
+    inline void enqueueGatherLogical(
+        T_Queue& queue,
         T_Descriptor const& descriptor,
         std::size_t count,
         T_Destination* destination)
     {
-        queue.parallel_for(
-            sycl::range<1>(count),
-            [=](sycl::id<1> idx)
-            {
-                std::size_t const flat = idx[0];
-                destination[flat] = descriptor.data[descriptor.offset(flat)];
-            });
+        enqueueKernel(
+            queue,
+            count,
+            GatherLogicalKernel<T_Descriptor, T_Destination>{},
+            descriptor,
+            count,
+            destination);
     }
 
-    template<typename T_Source, typename T_Descriptor>
-    inline void scatterLogical(
-        sycl::queue& queue,
+    template<typename T_Queue, typename T_Source, typename T_Descriptor>
+    inline void enqueueScatterLogical(
+        T_Queue& queue,
         T_Source const* source,
         std::size_t count,
         T_Descriptor const& descriptor)
     {
-        queue.parallel_for(
-            sycl::range<1>(count),
-            [=](sycl::id<1> idx)
-            {
-                std::size_t const flat = idx[0];
-                descriptor.data[descriptor.offset(flat)] = source[flat];
-            });
+        enqueueKernel(queue, count, ScatterLogicalKernel<T_Source, T_Descriptor>{}, source, count, descriptor);
     }
 
-    template<typename T_Value, typename T_Destination>
-    inline void gatherStrided(
-        sycl::queue& queue,
+    template<typename T_Queue, typename T_Value, typename T_Destination>
+    inline void enqueueGatherStrided(
+        T_Queue& queue,
         T_Value* base,
         std::size_t stride,
         std::size_t count,
         T_Destination* destination)
     {
-        queue.parallel_for(
-            sycl::range<1>(count),
-            [=](sycl::id<1> idx)
-            {
-                std::size_t const k = idx[0];
-                destination[k] = base[k * stride];
-            });
+        enqueueKernel(queue, count, GatherStridedKernel<T_Value, T_Destination>{}, base, stride, count, destination);
     }
 
-    template<typename T_Source, typename T_Value>
-    inline void scatterStrided(
-        sycl::queue& queue,
+    template<typename T_Queue, typename T_Source, typename T_Value>
+    inline void enqueueScatterStrided(
+        T_Queue& queue,
         T_Source const* source,
         std::size_t count,
         T_Value* base,
         std::size_t stride)
     {
-        queue.parallel_for(
-            sycl::range<1>(count),
-            [=](sycl::id<1> idx)
-            {
-                std::size_t const k = idx[0];
-                base[k * stride] = source[k];
-            });
+        enqueueKernel(queue, count, ScatterStridedKernel<T_Source, T_Value>{}, source, count, base, stride);
     }
 
-    template<typename T_Policy, typename T_Descriptor, typename T_Compare>
+    template<typename T_Queue, typename T_Index>
+    inline void enqueueIndexIota(T_Queue& queue, std::size_t count, T_Index* destination)
+    {
+        enqueueKernel(queue, count, IndexIotaKernel<T_Index>{}, count, destination);
+    }
+
+    template<typename T_Scope, typename T_Queue, typename T_IndexDesc>
+    inline void enqueueTrivialIndexZero(T_Queue& queue, T_IndexDesc const& indices)
+    {
+        if constexpr(T_Scope::isAlong)
+        {
+            auto const geometry = sliceGeometry<T_Scope::axis>(indices);
+            enqueueKernel(queue, geometry.sliceCount, TrivialIndexZeroKernel<T_Scope, T_IndexDesc>{}, indices);
+        }
+        else
+            enqueueKernel(queue, std::size_t{1u}, TrivialIndexZeroKernel<T_Scope, T_IndexDesc>{}, indices);
+    }
+
+    template<typename T_Policy, typename T_Queue, typename T_Descriptor, typename T_Compare>
     inline void executeSortAll(
         T_Policy& policy,
-        sycl::queue& queue,
+        T_Queue& queue,
         T_Descriptor const& descriptor,
         Stability stability,
         ComparatorWrapper<T_Compare> const& compare,
@@ -195,16 +316,16 @@ namespace alpaka::sort::internal::oneapi_device
         else
         {
             Key* buffer = workspaces.keys.typed<Key>();
-            gatherLogical(queue, descriptor, descriptor.count, buffer);
+            enqueueGatherLogical(queue, descriptor, descriptor.count, buffer);
             oneapiSortRange(policy, buffer, count, stability, nativeCompare);
-            scatterLogical(queue, buffer, descriptor.count, descriptor);
+            enqueueScatterLogical(queue, buffer, descriptor.count, descriptor);
         }
     }
 
-    template<unsigned T_Axis, typename T_Policy, typename T_Descriptor, typename T_Compare>
+    template<unsigned T_Axis, typename T_Policy, typename T_Queue, typename T_Descriptor, typename T_Compare>
     inline void executeSortAlong(
         T_Policy& policy,
-        sycl::queue& queue,
+        T_Queue& queue,
         T_Descriptor const& descriptor,
         Stability stability,
         ComparatorWrapper<T_Compare> const& compare,
@@ -227,17 +348,17 @@ namespace alpaka::sort::internal::oneapi_device
             for(std::size_t slice = 0u; slice < geometry.sliceCount; ++slice)
             {
                 auto* base = sliceBase<T_Axis>(descriptor, slice);
-                gatherStrided(queue, base, geometry.sliceStride, geometry.sliceLength, buffer);
+                enqueueGatherStrided(queue, base, geometry.sliceStride, geometry.sliceLength, buffer);
                 oneapiSortRange(policy, buffer, sliceLength, stability, nativeCompare);
-                scatterStrided(queue, buffer, geometry.sliceLength, base, geometry.sliceStride);
+                enqueueScatterStrided(queue, buffer, geometry.sliceLength, base, geometry.sliceStride);
             }
         }
     }
 
-    template<typename T_Policy, typename T_KeyDesc, typename T_ValueDesc, typename T_Compare>
+    template<typename T_Policy, typename T_Queue, typename T_KeyDesc, typename T_ValueDesc, typename T_Compare>
     inline void executeSortByKeyAll(
         T_Policy& policy,
-        sycl::queue& queue,
+        T_Queue& queue,
         KeyValueDescriptor<T_KeyDesc, T_ValueDesc> const& descriptor,
         Stability stability,
         ComparatorWrapper<T_Compare> const& compare,
@@ -263,18 +384,24 @@ namespace alpaka::sort::internal::oneapi_device
         {
             Key* keyBuffer = workspaces.keys.typed<Key>();
             Value* valueBuffer = workspaces.values.typed<Value>();
-            gatherLogical(queue, descriptor.keys, descriptor.keys.count, keyBuffer);
-            gatherLogical(queue, descriptor.values, descriptor.values.count, valueBuffer);
+            enqueueGatherLogical(queue, descriptor.keys, descriptor.keys.count, keyBuffer);
+            enqueueGatherLogical(queue, descriptor.values, descriptor.values.count, valueBuffer);
             oneapiSortByKeyRange(policy, keyBuffer, valueBuffer, count, stability, nativeCompare);
-            scatterLogical(queue, keyBuffer, descriptor.keys.count, descriptor.keys);
-            scatterLogical(queue, valueBuffer, descriptor.values.count, descriptor.values);
+            enqueueScatterLogical(queue, keyBuffer, descriptor.keys.count, descriptor.keys);
+            enqueueScatterLogical(queue, valueBuffer, descriptor.values.count, descriptor.values);
         }
     }
 
-    template<unsigned T_Axis, typename T_Policy, typename T_KeyDesc, typename T_ValueDesc, typename T_Compare>
+    template<
+        unsigned T_Axis,
+        typename T_Policy,
+        typename T_Queue,
+        typename T_KeyDesc,
+        typename T_ValueDesc,
+        typename T_Compare>
     inline void executeSortByKeyAlong(
         T_Policy& policy,
-        sycl::queue& queue,
+        T_Queue& queue,
         KeyValueDescriptor<T_KeyDesc, T_ValueDesc> const& descriptor,
         Stability stability,
         ComparatorWrapper<T_Compare> const& compare,
@@ -309,19 +436,29 @@ namespace alpaka::sort::internal::oneapi_device
             {
                 auto* keyBase = sliceBase<T_Axis>(descriptor.keys, slice);
                 auto* valueBase = sliceBase<T_Axis>(descriptor.values, slice);
-                gatherStrided(queue, keyBase, keyGeometry.sliceStride, keyGeometry.sliceLength, keyBuffer);
-                gatherStrided(queue, valueBase, valueGeometry.sliceStride, valueGeometry.sliceLength, valueBuffer);
+                enqueueGatherStrided(queue, keyBase, keyGeometry.sliceStride, keyGeometry.sliceLength, keyBuffer);
+                enqueueGatherStrided(
+                    queue,
+                    valueBase,
+                    valueGeometry.sliceStride,
+                    valueGeometry.sliceLength,
+                    valueBuffer);
                 oneapiSortByKeyRange(policy, keyBuffer, valueBuffer, sliceLength, stability, nativeCompare);
-                scatterStrided(queue, keyBuffer, keyGeometry.sliceLength, keyBase, keyGeometry.sliceStride);
-                scatterStrided(queue, valueBuffer, valueGeometry.sliceLength, valueBase, valueGeometry.sliceStride);
+                enqueueScatterStrided(queue, keyBuffer, keyGeometry.sliceLength, keyBase, keyGeometry.sliceStride);
+                enqueueScatterStrided(
+                    queue,
+                    valueBuffer,
+                    valueGeometry.sliceLength,
+                    valueBase,
+                    valueGeometry.sliceStride);
             }
         }
     }
 
-    template<typename T_Policy, typename T_KeyDesc, typename T_IndexDesc, typename T_Compare>
+    template<typename T_Policy, typename T_Queue, typename T_KeyDesc, typename T_IndexDesc, typename T_Compare>
     inline void executeArgsortAll(
         T_Policy& policy,
-        sycl::queue& queue,
+        T_Queue& queue,
         ArgsortDescriptor<T_KeyDesc, T_IndexDesc> const& descriptor,
         Stability stability,
         ComparatorWrapper<T_Compare> const& compare,
@@ -336,9 +473,7 @@ namespace alpaka::sort::internal::oneapi_device
         if(path == Path::argsortDirect)
         {
             Index* indexBase = descriptor.indices.data;
-            queue.parallel_for(
-                sycl::range<1>(descriptor.keys.count),
-                [=](sycl::id<1> idx) { indexBase[idx[0]] = static_cast<Index>(idx[0]); });
+            enqueueIndexIota(queue, descriptor.keys.count, indexBase);
             IndirectCompare<decltype(descriptor.keys.data), std::decay_t<decltype(nativeCompare)>> indirect{
                 descriptor.keys.data,
                 nativeCompare};
@@ -348,20 +483,24 @@ namespace alpaka::sort::internal::oneapi_device
         {
             Key* keyBuffer = workspaces.keys.typed<Key>();
             Index* permutation = workspaces.permutation.typed<Index>();
-            gatherLogical(queue, descriptor.keys, descriptor.keys.count, keyBuffer);
-            queue.parallel_for(
-                sycl::range<1>(descriptor.keys.count),
-                [=](sycl::id<1> idx) { permutation[idx[0]] = static_cast<Index>(idx[0]); });
+            enqueueGatherLogical(queue, descriptor.keys, descriptor.keys.count, keyBuffer);
+            enqueueIndexIota(queue, descriptor.keys.count, permutation);
             IndirectCompare<Key const*, std::decay_t<decltype(nativeCompare)>> indirect{keyBuffer, nativeCompare};
             oneapiSortRange(policy, permutation, count, stability, indirect);
-            scatterLogical(queue, permutation, descriptor.keys.count, descriptor.indices);
+            enqueueScatterLogical(queue, permutation, descriptor.keys.count, descriptor.indices);
         }
     }
 
-    template<unsigned T_Axis, typename T_Policy, typename T_KeyDesc, typename T_IndexDesc, typename T_Compare>
+    template<
+        unsigned T_Axis,
+        typename T_Policy,
+        typename T_Queue,
+        typename T_KeyDesc,
+        typename T_IndexDesc,
+        typename T_Compare>
     inline void executeArgsortAlong(
         T_Policy& policy,
-        sycl::queue& queue,
+        T_Queue& queue,
         ArgsortDescriptor<T_KeyDesc, T_IndexDesc> const& descriptor,
         Stability stability,
         ComparatorWrapper<T_Compare> const& compare,
@@ -380,9 +519,7 @@ namespace alpaka::sort::internal::oneapi_device
             {
                 auto* keyBase = sliceBase<T_Axis>(descriptor.keys, slice);
                 auto* indexBase = sliceBase<T_Axis>(descriptor.indices, slice);
-                queue.parallel_for(
-                    sycl::range<1>(keyGeometry.sliceLength),
-                    [=](sycl::id<1> idx) { indexBase[idx[0]] = static_cast<Index>(idx[0]); });
+                enqueueIndexIota(queue, keyGeometry.sliceLength, indexBase);
                 IndirectCompare<decltype(keyBase), std::decay_t<decltype(nativeCompare)>> indirect{
                     keyBase,
                     nativeCompare};
@@ -397,13 +534,11 @@ namespace alpaka::sort::internal::oneapi_device
             {
                 auto* keyBase = sliceBase<T_Axis>(descriptor.keys, slice);
                 auto* indexBase = sliceBase<T_Axis>(descriptor.indices, slice);
-                gatherStrided(queue, keyBase, keyGeometry.sliceStride, keyGeometry.sliceLength, keyBuffer);
-                queue.parallel_for(
-                    sycl::range<1>(keyGeometry.sliceLength),
-                    [=](sycl::id<1> idx) { permutation[idx[0]] = static_cast<Index>(idx[0]); });
+                enqueueGatherStrided(queue, keyBase, keyGeometry.sliceStride, keyGeometry.sliceLength, keyBuffer);
+                enqueueIndexIota(queue, keyGeometry.sliceLength, permutation);
                 IndirectCompare<Key const*, std::decay_t<decltype(nativeCompare)>> indirect{keyBuffer, nativeCompare};
                 oneapiSortRange(policy, permutation, sliceLength, stability, indirect);
-                scatterStrided(
+                enqueueScatterStrided(
                     queue,
                     permutation,
                     keyGeometry.sliceLength,
@@ -413,22 +548,6 @@ namespace alpaka::sort::internal::oneapi_device
         }
     }
 
-    template<typename T_Scope, typename T_IndexDesc>
-    inline void executeTrivialIndexZero(sycl::queue& queue, T_IndexDesc const& indices)
-    {
-        using Index = typename T_IndexDesc::element_type;
-        if constexpr(T_Scope::isAlong)
-        {
-            auto const geometry = sliceGeometry<T_Scope::axis>(indices);
-            queue.parallel_for(
-                sycl::range<1>(geometry.sliceCount),
-                [=](sycl::id<1> idx) { *indices.sliceBase(idx[0], T_Scope::axis) = Index{0}; });
-        }
-        else
-        {
-            queue.parallel_for(sycl::range<1>(1u), [=](sycl::id<1>) { indices.data[indices.offset(0u)] = Index{0}; });
-        }
-    }
 } // namespace alpaka::sort::internal::oneapi_device
 
 namespace alpaka::sort::internal
@@ -483,23 +602,20 @@ namespace alpaka::sort::internal
                     "sort slice packing");
         }
 
-        queue.enqueueNativeFn(
-            [=](sycl::queue nq) -> sycl::event
-            {
-                auto policy = oneapi::dpl::execution::make_device_policy(nq);
-                if constexpr(T_Scope::isAlong)
-                    oneapi_device::executeSortAlong<T_Scope::axis>(
-                        policy,
-                        nq,
-                        descriptor,
-                        stability,
-                        compare,
-                        path,
-                        workspaces);
-                else
-                    oneapi_device::executeSortAll(policy, nq, descriptor, stability, compare, path, workspaces);
-                return oneapi_device::submitCompletionMarker(nq);
-            });
+        auto nativeQueue = queue.getNativeHandle();
+        auto policy = oneapi::dpl::execution::make_device_policy(nativeQueue);
+        if constexpr(T_Scope::isAlong)
+            oneapi_device::executeSortAlong<T_Scope::axis>(
+                policy,
+                queue,
+                descriptor,
+                stability,
+                compare,
+                path,
+                workspaces);
+        else
+            oneapi_device::executeSortAll(policy, queue, descriptor, stability, compare, path, workspaces);
+        oneapi_device::enqueueCompletionMarker(queue);
         workspaces.keepAlive();
     }
 
@@ -571,23 +687,20 @@ namespace alpaka::sort::internal
             }
         }
 
-        queue.enqueueNativeFn(
-            [=](sycl::queue nq) -> sycl::event
-            {
-                auto policy = oneapi::dpl::execution::make_device_policy(nq);
-                if constexpr(T_Scope::isAlong)
-                    oneapi_device::executeSortByKeyAlong<T_Scope::axis>(
-                        policy,
-                        nq,
-                        descriptor,
-                        stability,
-                        compare,
-                        path,
-                        workspaces);
-                else
-                    oneapi_device::executeSortByKeyAll(policy, nq, descriptor, stability, compare, path, workspaces);
-                return oneapi_device::submitCompletionMarker(nq);
-            });
+        auto nativeQueue = queue.getNativeHandle();
+        auto policy = oneapi::dpl::execution::make_device_policy(nativeQueue);
+        if constexpr(T_Scope::isAlong)
+            oneapi_device::executeSortByKeyAlong<T_Scope::axis>(
+                policy,
+                queue,
+                descriptor,
+                stability,
+                compare,
+                path,
+                workspaces);
+        else
+            oneapi_device::executeSortByKeyAll(policy, queue, descriptor, stability, compare, path, workspaces);
+        oneapi_device::enqueueCompletionMarker(queue);
         workspaces.keepAlive();
     }
 
@@ -614,12 +727,8 @@ namespace alpaka::sort::internal
                 return;
             if(keyGeometry.sliceLength <= 1u)
             {
-                queue.enqueueNativeFn(
-                    [indices = descriptor.indices](sycl::queue nq) -> sycl::event
-                    {
-                        oneapi_device::executeTrivialIndexZero<T_Scope>(nq, indices);
-                        return oneapi_device::submitCompletionMarker(nq);
-                    });
+                oneapi_device::enqueueTrivialIndexZero<T_Scope>(queue, descriptor.indices);
+                oneapi_device::enqueueCompletionMarker(queue);
                 return;
             }
             auto const indexGeometry = sliceGeometry<T_Scope::axis>(descriptor.indices);
@@ -636,12 +745,8 @@ namespace alpaka::sort::internal
                 return;
             if(descriptor.keys.count == 1u)
             {
-                queue.enqueueNativeFn(
-                    [indices = descriptor.indices](sycl::queue nq) -> sycl::event
-                    {
-                        oneapi_device::executeTrivialIndexZero<T_Scope>(nq, indices);
-                        return oneapi_device::submitCompletionMarker(nq);
-                    });
+                oneapi_device::enqueueTrivialIndexZero<T_Scope>(queue, descriptor.indices);
+                oneapi_device::enqueueCompletionMarker(queue);
                 return;
             }
             if(descriptor.keys.contiguous && descriptor.indices.contiguous)
@@ -694,23 +799,20 @@ namespace alpaka::sort::internal
             }
         }
 
-        queue.enqueueNativeFn(
-            [=](sycl::queue nq) -> sycl::event
-            {
-                auto policy = oneapi::dpl::execution::make_device_policy(nq);
-                if constexpr(T_Scope::isAlong)
-                    oneapi_device::executeArgsortAlong<T_Scope::axis>(
-                        policy,
-                        nq,
-                        descriptor,
-                        stability,
-                        compare,
-                        path,
-                        workspaces);
-                else
-                    oneapi_device::executeArgsortAll(policy, nq, descriptor, stability, compare, path, workspaces);
-                return oneapi_device::submitCompletionMarker(nq);
-            });
+        auto nativeQueue = queue.getNativeHandle();
+        auto policy = oneapi::dpl::execution::make_device_policy(nativeQueue);
+        if constexpr(T_Scope::isAlong)
+            oneapi_device::executeArgsortAlong<T_Scope::axis>(
+                policy,
+                queue,
+                descriptor,
+                stability,
+                compare,
+                path,
+                workspaces);
+        else
+            oneapi_device::executeArgsortAll(policy, queue, descriptor, stability, compare, path, workspaces);
+        oneapi_device::enqueueCompletionMarker(queue);
         workspaces.keepAlive();
     }
 

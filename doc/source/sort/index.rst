@@ -76,7 +76,7 @@ CMake options and the vendor headers of the enabled libraries.
      - ``alpaka_DEP_HIP=ON``, ``alpakaV_DEP_ROCTHRUST=ON``
    * - OneApi, ``Cpu`` or ``IntelGpu``
      - ``alpaka::exec::oneApi``
-     - oneDPL device policy on the queue
+     - oneDPL device policy from the alpaka queue's native handle
      - ``alpaka_DEP_ONEAPI=ON``, ``alpakaV_DEP_ONEDPL=ON``
 
 ``alpakaV_DEP_THRUST`` defaults to ``ON``, ``alpakaV_DEP_ROCTHRUST`` and ``alpakaV_DEP_ONEDPL`` default to ``OFF``.
@@ -147,13 +147,17 @@ Every call owns its temporary workspace and there is no global scratch buffer. W
 then released by a deferred ``keepAlive`` marker queued after the sorting work on the same queue.
 
 Operands and workspaces must stay alive until the queue operation completes. The wrapper captures descriptors, the
-comparator by value and the workspace copies into the native queued task. Do not pass a comparator with dangling
+comparator by value and the workspace copies into the enqueued task. Do not pass a comparator with dangling
 references.
 
 Operations enqueued on the same alpaka queue are ordered. A typical sequence enqueues a fill or memcpy, the sort
 call, a consumer copy or kernel, and one ``alpaka::onHost::wait(queue)``. Do not read the result buffer before the
 wait on a nonblocking queue. CUDA and HIP use the queue's native stream. The oneAPI backend relies on alpaka's
 in-order queue semantics and does not accept queue configurations that alpaka does not support.
+
+On OneApi, the gather, scatter and index initialization kernels are regular alpaka kernels launched on the alpaka
+queue. The only vendor interop is the oneDPL device policy built from the alpaka queue's native handle. OneDPL
+algorithms and the alpaka packing kernels run on the same in-order queue.
 
 Known limitations
 -----------------
