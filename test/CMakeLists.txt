@@ -7,13 +7,10 @@ cmake_minimum_required(VERSION 3.25.2)
 
 alpaka_install_catch2()
 
-# Shared device gating for every test target. Host CPU tests are disabled only for FFT/BLAS builds without a host
-# vendor library, matching the base BLAS/FFT behaviour. Vendor device kinds stay enabled when the matching FFT/BLAS
-# or sorting dependency combination is configured.
+# Shared device gating for every test target. Host CPU tests stay enabled because the sorting module always provides
+# a host serial backend; FFT/BLAS tests skip host devices when their vendor library is disabled. Vendor device kinds
+# stay enabled when the matching FFT/BLAS or sorting dependency combination is configured.
 function(alpakaV_apply_device_definitions target_name)
-    if(NOT alpakaV_DEP_FFTW AND NOT alpakaV_DEP_OPENBLAS)
-        target_compile_definitions(${target_name} PRIVATE ALPAKA_DISABLE_Host_Cpu ALPAKA_DISABLE_Host_NumaCpu)
-    endif()
     if((NOT alpakaV_DEP_CUFFT OR NOT alpakaV_DEP_CUBLAS) AND NOT (alpaka_DEP_CUDA AND alpakaV_DEP_THRUST))
         target_compile_definitions(${target_name} PRIVATE ALPAKA_DISABLE_Cuda_NvidiaGpu)
     endif()

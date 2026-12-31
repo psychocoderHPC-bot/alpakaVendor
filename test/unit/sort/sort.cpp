@@ -47,7 +47,7 @@ namespace
             return true;
         }
 
-        bool operator>(NoexceptLessThrowingGreater const&) const noexcept
+        bool operator>(NoexceptLessThrowingGreater const&) const
         {
             return false;
         }
