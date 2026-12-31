@@ -32,7 +32,7 @@ namespace
     struct ZeroDimView
     {
         using value_type = int;
-        using index_type = std::size_t;
+        using index_type = size_t;
         using reference = int&;
         using const_reference = int const&;
         using pointer = int*;
@@ -104,9 +104,9 @@ namespace
     /** Minimal mdspan-like view with configurable extent, pitch and API metadata for validation tests. */
     template<
         typename T_Value,
-        std::size_t T_Rank,
-        typename T_Extent = std::size_t,
-        typename T_Pitch = std::size_t,
+        size_t T_Rank,
+        typename T_Extent = size_t,
+        typename T_Pitch = size_t,
         typename T_Api = alpaka::api::Host>
     struct MockView
     {
@@ -222,7 +222,7 @@ TEST_CASE("sort validation rejects zero dimensional and out of range axis", "[un
         alpaka::sort::onHost::sortAlong(queue, alpaka::exec::cpuSerial, zeroDim, alpaka::sort::Axis<0>{}),
         std::invalid_argument);
 
-    using Vec2 = alpaka::Vec<std::size_t, 2u>;
+    using Vec2 = alpaka::Vec<size_t, 2u>;
     std::vector<int> storage(2u * 3u, 0);
     auto view = alpaka::makeView(device, storage.data(), Vec2{2u, 3u});
     CHECK_THROWS_AS(
@@ -233,9 +233,9 @@ TEST_CASE("sort validation rejects zero dimensional and out of range axis", "[un
         std::invalid_argument);
 
     std::vector<int> keysStorage(4u, 0);
-    std::vector<std::uint32_t> indexStorage(4u, 0);
-    auto keys = alpaka::makeView(device, keysStorage.data(), alpaka::Vec<std::size_t, 1u>{4u});
-    auto indices = alpaka::makeView(device, indexStorage.data(), alpaka::Vec<std::size_t, 1u>{4u});
+    std::vector<uint32_t> indexStorage(4u, 0);
+    auto keys = alpaka::makeView(device, keysStorage.data(), alpaka::Vec<size_t, 1u>{4u});
+    auto indices = alpaka::makeView(device, indexStorage.data(), alpaka::Vec<size_t, 1u>{4u});
     CHECK_THROWS_AS(
         alpaka::sort::onHost::argsortAlong(queue, alpaka::exec::cpuSerial, keys, indices, alpaka::sort::Axis<1>{}),
         std::invalid_argument);
@@ -245,11 +245,11 @@ TEST_CASE("sort validation rejects mismatched shapes", "[unit][sort][validation]
 {
     auto device = alpaka::onHost::makeHostDevice();
     auto queue = device.makeQueue();
-    using Vec2 = alpaka::Vec<std::size_t, 2u>;
+    using Vec2 = alpaka::Vec<size_t, 2u>;
 
     std::vector<int> keyStorage(2u * 4u, 0);
     std::vector<int> valueStorage(2u * 4u, 0);
-    std::vector<std::uint32_t> indexStorage(2u * 4u, 0);
+    std::vector<uint32_t> indexStorage(2u * 4u, 0);
     auto keys = alpaka::makeView(device, keyStorage.data(), Vec2{2u, 3u});
     auto values = alpaka::makeView(device, valueStorage.data(), Vec2{2u, 4u});
     auto indices = alpaka::makeView(device, indexStorage.data(), Vec2{2u, 4u});
@@ -280,62 +280,59 @@ TEST_CASE("sort validation rejects invalid pitches", "[unit][sort][validation]")
     std::vector<int> storage(32u, 0);
 
     // Non-multiple pitch on the inner axis.
-    using BadPitch = MockView<int, 2u, std::size_t, std::int64_t>;
+    using BadPitch = MockView<int, 2u, size_t, int64_t>;
     BadPitch nonMultiple{
         storage.data(),
-        alpaka::Vec<std::size_t, 2u>{2u, 3u},
-        alpaka::Vec<std::int64_t, 2u>{3 * sizeof(int), 3}};
+        alpaka::Vec<size_t, 2u>{2u, 3u},
+        alpaka::Vec<int64_t, 2u>{3 * sizeof(int), 3}};
     CHECK_THROWS_AS(alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, nonMultiple), std::invalid_argument);
 
     // Negative pitch is rejected even for a singleton axis.
     BadPitch negative{
         storage.data(),
-        alpaka::Vec<std::size_t, 2u>{1u, 3u},
-        alpaka::Vec<std::int64_t, 2u>{-static_cast<std::int64_t>(sizeof(int)), sizeof(int)}};
+        alpaka::Vec<size_t, 2u>{1u, 3u},
+        alpaka::Vec<int64_t, 2u>{-static_cast<int64_t>(sizeof(int)), sizeof(int)}};
     CHECK_THROWS_AS(alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, negative), std::invalid_argument);
 
     // Zero pitch for an axis with extent > 1 is a broadcast layout.
-    BadPitch broadcast{
-        storage.data(),
-        alpaka::Vec<std::size_t, 2u>{2u, 3u},
-        alpaka::Vec<std::int64_t, 2u>{0, sizeof(int)}};
+    BadPitch broadcast{storage.data(), alpaka::Vec<size_t, 2u>{2u, 3u}, alpaka::Vec<int64_t, 2u>{0, sizeof(int)}};
     CHECK_THROWS_AS(alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, broadcast), std::invalid_argument);
 
     // Zero pitch on a singleton axis is accepted and canonicalized.
     std::vector<int> singletonStorage{3, 1, 2};
-    MockView<int, 2u, std::size_t, std::int64_t> singletonZeroPitch{
+    MockView<int, 2u, size_t, int64_t> singletonZeroPitch{
         singletonStorage.data(),
-        alpaka::Vec<std::size_t, 2u>{1u, 3u},
-        alpaka::Vec<std::int64_t, 2u>{0, sizeof(int)}};
+        alpaka::Vec<size_t, 2u>{1u, 3u},
+        alpaka::Vec<int64_t, 2u>{0, sizeof(int)}};
     REQUIRE_NOTHROW(alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, singletonZeroPitch));
     alpaka::onHost::wait(queue);
     CHECK((singletonStorage == std::vector<int>{1, 2, 3}));
 
     // A non-element-multiple pitch is accepted on a singleton axis because its stride is canonicalized to zero.
     std::vector<int> singletonOddPitchStorage{3, 1, 2};
-    MockView<int, 2u, std::size_t, std::int64_t> singletonOddPitch{
+    MockView<int, 2u, size_t, int64_t> singletonOddPitch{
         singletonOddPitchStorage.data(),
-        alpaka::Vec<std::size_t, 2u>{1u, 3u},
-        alpaka::Vec<std::int64_t, 2u>{5, sizeof(int)}};
+        alpaka::Vec<size_t, 2u>{1u, 3u},
+        alpaka::Vec<int64_t, 2u>{5, sizeof(int)}};
     REQUIRE_NOTHROW(alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, singletonOddPitch));
     alpaka::onHost::wait(queue);
     CHECK((singletonOddPitchStorage == std::vector<int>{1, 2, 3}));
 
     // A non-element-multiple pitch on a non-singleton outer axis is still rejected.
-    MockView<int, 2u, std::size_t, std::int64_t> nonMultipleOuterPitch{
+    MockView<int, 2u, size_t, int64_t> nonMultipleOuterPitch{
         storage.data(),
-        alpaka::Vec<std::size_t, 2u>{2u, 3u},
-        alpaka::Vec<std::int64_t, 2u>{5, sizeof(int)}};
+        alpaka::Vec<size_t, 2u>{2u, 3u},
+        alpaka::Vec<int64_t, 2u>{5, sizeof(int)}};
     CHECK_THROWS_AS(
         alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, nonMultipleOuterPitch),
         std::invalid_argument);
 
     // Misaligned data pointer for a nonempty view.
-    std::vector<std::uint8_t> bytes(64u, 0u);
+    std::vector<uint8_t> bytes(64u, 0u);
     MockView<int, 1u> misaligned{
         reinterpret_cast<int*>(bytes.data() + 1u),
-        alpaka::Vec<std::size_t, 1u>{3u},
-        alpaka::Vec<std::size_t, 1u>{sizeof(int)}};
+        alpaka::Vec<size_t, 1u>{3u},
+        alpaka::Vec<size_t, 1u>{sizeof(int)}};
     CHECK_THROWS_AS(alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, misaligned), std::invalid_argument);
 }
 
@@ -348,23 +345,23 @@ TEST_CASE("sort validation rejects overlapping and broadcast layouts", "[unit][s
     // Row pitch smaller than the row span: rows overlap.
     MockView<int, 2u> overlapping{
         storage.data(),
-        alpaka::Vec<std::size_t, 2u>{2u, 3u},
-        alpaka::Vec<std::size_t, 2u>{2u * sizeof(int), sizeof(int)}};
+        alpaka::Vec<size_t, 2u>{2u, 3u},
+        alpaka::Vec<size_t, 2u>{2u * sizeof(int), sizeof(int)}};
     CHECK_THROWS_AS(alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, overlapping), std::invalid_argument);
 
     // A valid padded matrix is accepted.
     MockView<int, 2u> padded{
         storage.data(),
-        alpaka::Vec<std::size_t, 2u>{2u, 3u},
-        alpaka::Vec<std::size_t, 2u>{5u * sizeof(int), sizeof(int)}};
+        alpaka::Vec<size_t, 2u>{2u, 3u},
+        alpaka::Vec<size_t, 2u>{5u * sizeof(int), sizeof(int)}};
     REQUIRE_NOTHROW(alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, padded));
     alpaka::onHost::wait(queue);
 
     // Non-row-major permuted layout: outer stride smaller than inner stride requirement.
     MockView<int, 2u> permuted{
         storage.data(),
-        alpaka::Vec<std::size_t, 2u>{2u, 3u},
-        alpaka::Vec<std::size_t, 2u>{2u * sizeof(int), 2u * sizeof(int)}};
+        alpaka::Vec<size_t, 2u>{2u, 3u},
+        alpaka::Vec<size_t, 2u>{2u * sizeof(int), 2u * sizeof(int)}};
     CHECK_THROWS_AS(alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, permuted), std::invalid_argument);
 }
 
@@ -372,7 +369,7 @@ TEST_CASE("sort validation rejects overlap between operands", "[unit][sort][vali
 {
     auto device = alpaka::onHost::makeHostDevice();
     auto queue = device.makeQueue();
-    using Vec1 = alpaka::Vec<std::size_t, 1u>;
+    using Vec1 = alpaka::Vec<size_t, 1u>;
 
     std::vector<int> storage(16u, 0);
     auto keys = alpaka::makeView(device, storage.data(), Vec1{8u});
@@ -394,7 +391,7 @@ TEST_CASE("sort validation rejects overlap between operands", "[unit][sort][vali
     alpaka::onHost::wait(queue);
 
     // Keys and indices overlap.
-    std::vector<std::uint32_t> indexStorage(16u, 0u);
+    std::vector<uint32_t> indexStorage(16u, 0u);
     auto keysInt = alpaka::makeView(device, reinterpret_cast<int*>(indexStorage.data()), Vec1{8u});
     auto indices = alpaka::makeView(device, indexStorage.data(), Vec1{8u});
     CHECK_THROWS_AS(
@@ -406,7 +403,7 @@ TEST_CASE("sort validation rejects API-less views and API mismatches", "[unit][s
 {
     auto device = alpaka::onHost::makeHostDevice();
     auto queue = device.makeQueue();
-    using Vec1 = alpaka::Vec<std::size_t, 1u>;
+    using Vec1 = alpaka::Vec<size_t, 1u>;
 
     // alpaka::MdSpan carries no API metadata; it must be rejected instead of skipping API validation.
     std::array<int, 3> mdspanStorage{3, 1, 2};
@@ -416,7 +413,7 @@ TEST_CASE("sort validation rejects API-less views and API mismatches", "[unit][s
 
     // A Host view advertised with CUDA API metadata is rejected on a Host queue.
     std::vector<int> hostStorage{3, 1, 2};
-    MockView<int, 1u, std::size_t, std::size_t, alpaka::api::Cuda> cudaMetadataView{
+    MockView<int, 1u, size_t, size_t, alpaka::api::Cuda> cudaMetadataView{
         hostStorage.data(),
         Vec1{hostStorage.size()},
         Vec1{sizeof(int)}};
@@ -445,16 +442,16 @@ TEST_CASE("sort validation rejects arithmetic overflow", "[unit][sort][validatio
     // Element count overflow.
     MockView<int, 2u> hugeCount{
         storage.data(),
-        alpaka::Vec<std::size_t, 2u>{std::size_t{1u} << 32u, std::size_t{1u} << 32u},
-        alpaka::Vec<std::size_t, 2u>{sizeof(int), sizeof(int)}};
+        alpaka::Vec<size_t, 2u>{size_t{1u} << 32u, size_t{1u} << 32u},
+        alpaka::Vec<size_t, 2u>{sizeof(int), sizeof(int)}};
     CHECK_THROWS_AS(alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, hugeCount), std::invalid_argument);
 
     // Pitch arithmetic / byte span overflow.
-    std::size_t const hugePitch = (std::numeric_limits<std::size_t>::max() / sizeof(int)) * sizeof(int);
+    size_t const hugePitch = (std::numeric_limits<size_t>::max() / sizeof(int)) * sizeof(int);
     MockView<int, 2u> hugePitchView{
         storage.data(),
-        alpaka::Vec<std::size_t, 2u>{3u, 3u},
-        alpaka::Vec<std::size_t, 2u>{hugePitch, sizeof(int)}};
+        alpaka::Vec<size_t, 2u>{3u, 3u},
+        alpaka::Vec<size_t, 2u>{hugePitch, sizeof(int)}};
     CHECK_THROWS_AS(
         alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, hugePitchView),
         std::invalid_argument);
@@ -463,18 +460,18 @@ TEST_CASE("sort validation rejects arithmetic overflow", "[unit][sort][validatio
     // Product 2^63 fits size_t but exceeds ptrdiff_t range.
     MockView<int, 2u> ptrdiffOverflow{
         storage.data(),
-        alpaka::Vec<std::size_t, 2u>{std::size_t{1u} << 40u, std::size_t{1u} << 23u},
-        alpaka::Vec<std::size_t, 2u>{(std::size_t{1u} << 23u) * sizeof(int), sizeof(int)}};
+        alpaka::Vec<size_t, 2u>{size_t{1u} << 40u, size_t{1u} << 23u},
+        alpaka::Vec<size_t, 2u>{(size_t{1u} << 23u) * sizeof(int), sizeof(int)}};
     CHECK_THROWS_AS(
         alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, ptrdiffOverflow),
         std::invalid_argument);
 
     // Small element count with a huge pitch/stride that exceeds ptrdiff_t must be rejected (uint8 extents {3,1}).
-    std::vector<std::uint8_t> byteStorage(16u, 0u);
-    MockView<std::uint8_t, 2u> hugeStrideSmallCount{
+    std::vector<uint8_t> byteStorage(16u, 0u);
+    MockView<uint8_t, 2u> hugeStrideSmallCount{
         byteStorage.data(),
-        alpaka::Vec<std::size_t, 2u>{3u, 1u},
-        alpaka::Vec<std::size_t, 2u>{(std::size_t{1u} << 62u) + 2u, 1u}};
+        alpaka::Vec<size_t, 2u>{3u, 1u},
+        alpaka::Vec<size_t, 2u>{(size_t{1u} << 62u) + 2u, 1u}};
     CHECK_THROWS_AS(
         alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, hugeStrideSmallCount),
         std::invalid_argument);
@@ -483,10 +480,10 @@ TEST_CASE("sort validation rejects arithmetic overflow", "[unit][sort][validatio
         std::invalid_argument);
 
     // A stride that fits ptrdiff_t but whose farthest element offset (2 * 2^62) does not.
-    MockView<std::uint8_t, 2u> hugeOffsetSmallCount{
+    MockView<uint8_t, 2u> hugeOffsetSmallCount{
         byteStorage.data(),
-        alpaka::Vec<std::size_t, 2u>{3u, 1u},
-        alpaka::Vec<std::size_t, 2u>{std::size_t{1u} << 62u, 1u}};
+        alpaka::Vec<size_t, 2u>{3u, 1u},
+        alpaka::Vec<size_t, 2u>{size_t{1u} << 62u, 1u}};
     CHECK_THROWS_AS(
         alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, hugeOffsetSmallCount),
         std::invalid_argument);
@@ -494,8 +491,8 @@ TEST_CASE("sort validation rejects arithmetic overflow", "[unit][sort][validatio
     // Slice count overflow is rejected for the overflowing axis instead of wrapping to zero.
     MockView<int, 3u> hugeSliceCount{
         storage.data(),
-        alpaka::Vec<std::size_t, 3u>{0u, std::size_t{1u} << 32u, std::size_t{1u} << 32u},
-        alpaka::Vec<std::size_t, 3u>{sizeof(int), sizeof(int), sizeof(int)}};
+        alpaka::Vec<size_t, 3u>{0u, size_t{1u} << 32u, size_t{1u} << 32u},
+        alpaka::Vec<size_t, 3u>{sizeof(int), sizeof(int), sizeof(int)}};
     CHECK_THROWS_AS(
         alpaka::sort::onHost::sortAlong(queue, alpaka::exec::cpuSerial, hugeSliceCount, alpaka::sort::Axis<0>{}),
         std::invalid_argument);
@@ -506,20 +503,20 @@ TEST_CASE("sort validation rejects insufficient index types and accepts sufficie
     auto device = alpaka::onHost::makeHostDevice();
     auto queue = device.makeQueue();
 
-    auto makeKeys = [&](std::size_t count, std::vector<std::int32_t>& storage)
-    { return alpaka::makeView(device, storage.data(), alpaka::Vec<std::size_t, 1u>{count}); };
+    auto makeKeys = [&](size_t count, std::vector<int32_t>& storage)
+    { return alpaka::makeView(device, storage.data(), alpaka::Vec<size_t, 1u>{count}); };
 
     // uint8 can represent 0..255; 256 elements are valid, 257 elements overflow.
     {
-        std::vector<std::int32_t> keyStorage(257u, 0);
-        std::vector<std::uint8_t> indexStorage(257u, 0u);
+        std::vector<int32_t> keyStorage(257u, 0);
+        std::vector<uint8_t> indexStorage(257u, 0u);
         auto keys256 = makeKeys(256u, keyStorage);
-        auto idx256 = alpaka::makeView(device, indexStorage.data(), alpaka::Vec<std::size_t, 1u>{256u});
+        auto idx256 = alpaka::makeView(device, indexStorage.data(), alpaka::Vec<size_t, 1u>{256u});
         REQUIRE_NOTHROW(alpaka::sort::onHost::argsortAll(queue, alpaka::exec::cpuSerial, keys256, idx256));
         alpaka::onHost::wait(queue);
 
         auto keys257 = makeKeys(257u, keyStorage);
-        auto idx257 = alpaka::makeView(device, indexStorage.data(), alpaka::Vec<std::size_t, 1u>{257u});
+        auto idx257 = alpaka::makeView(device, indexStorage.data(), alpaka::Vec<size_t, 1u>{257u});
         CHECK_THROWS_AS(
             alpaka::sort::onHost::argsortAll(queue, alpaka::exec::cpuSerial, keys257, idx257),
             std::invalid_argument);
@@ -527,15 +524,15 @@ TEST_CASE("sort validation rejects insufficient index types and accepts sufficie
 
     // int8 can represent 0..127; 128 elements are valid, 129 elements overflow.
     {
-        std::vector<std::int32_t> keyStorage(129u, 0);
-        std::vector<std::int8_t> indexStorage(129u, 0);
+        std::vector<int32_t> keyStorage(129u, 0);
+        std::vector<int8_t> indexStorage(129u, 0);
         auto keys128 = makeKeys(128u, keyStorage);
-        auto idx128 = alpaka::makeView(device, indexStorage.data(), alpaka::Vec<std::size_t, 1u>{128u});
+        auto idx128 = alpaka::makeView(device, indexStorage.data(), alpaka::Vec<size_t, 1u>{128u});
         REQUIRE_NOTHROW(alpaka::sort::onHost::argsortAll(queue, alpaka::exec::cpuSerial, keys128, idx128));
         alpaka::onHost::wait(queue);
 
         auto keys129 = makeKeys(129u, keyStorage);
-        auto idx129 = alpaka::makeView(device, indexStorage.data(), alpaka::Vec<std::size_t, 1u>{129u});
+        auto idx129 = alpaka::makeView(device, indexStorage.data(), alpaka::Vec<size_t, 1u>{129u});
         CHECK_THROWS_AS(
             alpaka::sort::onHost::argsortAll(queue, alpaka::exec::cpuSerial, keys129, idx129),
             std::invalid_argument);
@@ -543,19 +540,19 @@ TEST_CASE("sort validation rejects insufficient index types and accepts sufficie
 
     // uint16 fits 1025 elements, int16 fits 1025 elements.
     {
-        std::vector<std::int32_t> keyStorage(1025u, 0);
-        std::vector<std::uint16_t> indexStorage(1025u, 0u);
+        std::vector<int32_t> keyStorage(1025u, 0);
+        std::vector<uint16_t> indexStorage(1025u, 0u);
         auto keys = makeKeys(1025u, keyStorage);
-        auto idx = alpaka::makeView(device, indexStorage.data(), alpaka::Vec<std::size_t, 1u>{1025u});
+        auto idx = alpaka::makeView(device, indexStorage.data(), alpaka::Vec<size_t, 1u>{1025u});
         REQUIRE_NOTHROW(alpaka::sort::onHost::argsortAll(queue, alpaka::exec::cpuSerial, keys, idx));
         alpaka::onHost::wait(queue);
     }
 
     // Along-axis index range uses the slice length, not the total element count.
     {
-        using Vec2 = alpaka::Vec<std::size_t, 2u>;
-        std::vector<std::int32_t> keyStorage(2u * 300u, 0);
-        std::vector<std::uint8_t> indexStorage(2u * 300u, 0u);
+        using Vec2 = alpaka::Vec<size_t, 2u>;
+        std::vector<int32_t> keyStorage(2u * 300u, 0);
+        std::vector<uint8_t> indexStorage(2u * 300u, 0u);
         auto keys = alpaka::makeView(device, keyStorage.data(), Vec2{2u, 300u});
         auto idx = alpaka::makeView(device, indexStorage.data(), Vec2{2u, 300u});
         CHECK_THROWS_AS(
@@ -565,8 +562,8 @@ TEST_CASE("sort validation rejects insufficient index types and accepts sufficie
             alpaka::sort::onHost::argsortAlong(queue, alpaka::exec::cpuSerial, keys, idx, alpaka::sort::Axis<0>{}));
         alpaka::onHost::wait(queue);
         // Every slice along axis 0 has length two; indices must be 0/1.
-        for(std::size_t r = 0u; r < 2u; ++r)
-            for(std::size_t c = 0u; c < 300u; ++c)
+        for(size_t r = 0u; r < 2u; ++r)
+            for(size_t c = 0u; c < 300u; ++c)
                 CHECK(indexStorage[r * 300u + c] <= 1u);
     }
 }
@@ -576,15 +573,12 @@ TEST_CASE("sort validation rejects null nonempty storage and accepts null empty 
     auto device = alpaka::onHost::makeHostDevice();
     auto queue = device.makeQueue();
 
-    MockView<int, 1u> nullNonEmpty{
-        nullptr,
-        alpaka::Vec<std::size_t, 1u>{3u},
-        alpaka::Vec<std::size_t, 1u>{sizeof(int)}};
+    MockView<int, 1u> nullNonEmpty{nullptr, alpaka::Vec<size_t, 1u>{3u}, alpaka::Vec<size_t, 1u>{sizeof(int)}};
     CHECK_THROWS_AS(
         alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, nullNonEmpty),
         std::invalid_argument);
 
-    MockView<int, 1u> nullEmpty{nullptr, alpaka::Vec<std::size_t, 1u>{0u}, alpaka::Vec<std::size_t, 1u>{sizeof(int)}};
+    MockView<int, 1u> nullEmpty{nullptr, alpaka::Vec<size_t, 1u>{0u}, alpaka::Vec<size_t, 1u>{sizeof(int)}};
     REQUIRE_NOTHROW(alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, nullEmpty));
 }
 
@@ -594,20 +588,20 @@ TEST_CASE("sort validation failures leave data untouched", "[unit][sort][validat
     auto queue = device.makeQueue();
 
     std::vector<int> storage(16u, 0x1122'3344);
-    auto fullView = alpaka::makeView(device, storage.data(), alpaka::Vec<std::size_t, 1u>{16u});
+    auto fullView = alpaka::makeView(device, storage.data(), alpaka::Vec<size_t, 1u>{16u});
     auto const before = snapshotBytes(fullView, storage.size() * sizeof(int));
 
     MockView<int, 2u> invalid{
         storage.data(),
-        alpaka::Vec<std::size_t, 2u>{2u, 3u},
-        alpaka::Vec<std::size_t, 2u>{2u * sizeof(int), sizeof(int)}};
+        alpaka::Vec<size_t, 2u>{2u, 3u},
+        alpaka::Vec<size_t, 2u>{2u * sizeof(int), sizeof(int)}};
     CHECK_THROWS_AS(alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, invalid), std::invalid_argument);
     CHECK_THROWS_AS(alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuOmpBlocks, invalid), std::invalid_argument);
     alpaka::onHost::wait(queue);
     checkSameBytes(before, snapshotBytes(fullView, storage.size() * sizeof(int)));
 
     // Valid empty input is accepted and leaves the surrounding storage untouched.
-    MockView<int, 1u> empty{nullptr, alpaka::Vec<std::size_t, 1u>{0u}, alpaka::Vec<std::size_t, 1u>{sizeof(int)}};
+    MockView<int, 1u> empty{nullptr, alpaka::Vec<size_t, 1u>{0u}, alpaka::Vec<size_t, 1u>{sizeof(int)}};
     REQUIRE_NOTHROW(alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, empty));
     alpaka::onHost::wait(queue);
     checkSameBytes(before, snapshotBytes(fullView, storage.size() * sizeof(int)));
@@ -618,7 +612,7 @@ TEST_CASE("sort validation reports the missing Thrust OpenMP backend", "[unit][s
 {
     auto device = alpaka::onHost::makeHostDevice();
     auto queue = device.makeQueue();
-    using Vec1 = alpaka::Vec<std::size_t, 1u>;
+    using Vec1 = alpaka::Vec<size_t, 1u>;
 #    if defined(ALPAKAV_SORT_HOST_OMP_MIXED_CUDA_TU) && ALPAKAV_SORT_HOST_OMP_MIXED_CUDA_TU
     char const* const needle = "mixed CUDA+OpenMP";
 #    else
@@ -654,7 +648,7 @@ TEST_CASE("sort validation reports the missing Thrust OpenMP backend", "[unit][s
     CHECK((keys == std::vector<int>{2, 1}));
     CHECK((vals == std::vector<int>{0, 1}));
 
-    std::vector<std::uint32_t> indices(2u, 0u);
+    std::vector<uint32_t> indices(2u, 0u);
     auto indexView = alpaka::makeView(device, indices.data(), Vec1{2u});
     try
     {
@@ -665,7 +659,7 @@ TEST_CASE("sort validation reports the missing Thrust OpenMP backend", "[unit][s
     {
         CHECK_THAT(std::string{error.what()}, Catch::Matchers::ContainsSubstring(needle));
     }
-    CHECK((indices == std::vector<std::uint32_t>{0u, 0u}));
+    CHECK((indices == std::vector<uint32_t>{0u, 0u}));
 }
 #endif
 
@@ -674,7 +668,7 @@ TEST_CASE("sort validation reports the missing Thrust TBB backend", "[unit][sort
 {
     auto device = alpaka::onHost::makeHostDevice();
     auto queue = device.makeQueue();
-    using Vec1 = alpaka::Vec<std::size_t, 1u>;
+    using Vec1 = alpaka::Vec<size_t, 1u>;
     char const* const needle = "alpaka_DEP_TBB=ON and alpakaV_DEP_THRUST=ON";
     std::vector<int> values{3, 1, 2};
     auto const original = values;
@@ -695,21 +689,18 @@ TEST_CASE("sort validation reports the missing Thrust TBB backend", "[unit][sort
 #if ALPAKAV_HAS_SORT_THRUST_CUDA == 0
 TEST_CASE("sort validation reports the missing CUDA Thrust backend", "[unit][sort][validation]")
 {
-    using Vec1 = alpaka::Vec<std::size_t, 1u>;
+    using Vec1 = alpaka::Vec<size_t, 1u>;
     char const* const needle = "alpaka_DEP_CUDA=ON and alpakaV_DEP_THRUST=ON";
     std::vector<int> storage(8u, 0);
     std::vector<int> valueStorage(8u, 0);
     MockQueue<alpaka::api::Cuda, alpaka::deviceKind::NvidiaGpu> queue;
-    MockView<int, 1u, std::size_t, std::size_t, alpaka::api::Cuda> view{storage.data(), Vec1{3u}, Vec1{sizeof(int)}};
-    MockView<int, 1u, std::size_t, std::size_t, alpaka::api::Cuda> values{
-        valueStorage.data(),
-        Vec1{3u},
-        Vec1{sizeof(int)}};
-    std::vector<std::uint32_t> indexStorage(8u, 0u);
-    MockView<std::uint32_t, 1u, std::size_t, std::size_t, alpaka::api::Cuda> indices{
+    MockView<int, 1u, size_t, size_t, alpaka::api::Cuda> view{storage.data(), Vec1{3u}, Vec1{sizeof(int)}};
+    MockView<int, 1u, size_t, size_t, alpaka::api::Cuda> values{valueStorage.data(), Vec1{3u}, Vec1{sizeof(int)}};
+    std::vector<uint32_t> indexStorage(8u, 0u);
+    MockView<uint32_t, 1u, size_t, size_t, alpaka::api::Cuda> indices{
         indexStorage.data(),
         Vec1{3u},
-        Vec1{sizeof(std::uint32_t)}};
+        Vec1{sizeof(uint32_t)}};
 
     auto expectMessage = [&](auto&& call)
     {
@@ -728,18 +719,18 @@ TEST_CASE("sort validation reports the missing CUDA Thrust backend", "[unit][sor
     expectMessage([&]() { alpaka::sort::onHost::argsortAll(queue, alpaka::exec::gpuCuda, view, indices); });
     CHECK((storage == std::vector<int>(8u, 0)));
     CHECK((valueStorage == std::vector<int>(8u, 0)));
-    CHECK((indexStorage == std::vector<std::uint32_t>(8u, 0u)));
+    CHECK((indexStorage == std::vector<uint32_t>(8u, 0u)));
 }
 #endif
 
 #if ALPAKAV_HAS_SORT_ROCTHRUST == 0
 TEST_CASE("sort validation reports the missing rocThrust backend", "[unit][sort][validation]")
 {
-    using Vec1 = alpaka::Vec<std::size_t, 1u>;
+    using Vec1 = alpaka::Vec<size_t, 1u>;
     char const* const needle = "alpaka_DEP_HIP=ON and alpakaV_DEP_ROCTHRUST=ON";
     std::vector<int> storage(8u, 0);
     MockQueue<alpaka::api::Hip, alpaka::deviceKind::AmdGpu> queue;
-    MockView<int, 1u, std::size_t, std::size_t, alpaka::api::Hip> view{storage.data(), Vec1{3u}, Vec1{sizeof(int)}};
+    MockView<int, 1u, size_t, size_t, alpaka::api::Hip> view{storage.data(), Vec1{3u}, Vec1{sizeof(int)}};
     try
     {
         alpaka::sort::onHost::sortAll(queue, alpaka::exec::gpuHip, view);
@@ -756,11 +747,11 @@ TEST_CASE("sort validation reports the missing rocThrust backend", "[unit][sort]
 #if ALPAKAV_HAS_SORT_ONEDPL == 0
 TEST_CASE("sort validation reports the missing oneDPL backend", "[unit][sort][validation]")
 {
-    using Vec1 = alpaka::Vec<std::size_t, 1u>;
+    using Vec1 = alpaka::Vec<size_t, 1u>;
     char const* const needle = "alpaka_DEP_ONEAPI=ON and alpakaV_DEP_ONEDPL=ON";
     std::vector<int> storage(8u, 0);
     MockQueue<alpaka::api::OneApi, alpaka::deviceKind::Cpu> queue;
-    MockView<int, 1u, std::size_t, std::size_t, alpaka::api::OneApi> view{storage.data(), Vec1{3u}, Vec1{sizeof(int)}};
+    MockView<int, 1u, size_t, size_t, alpaka::api::OneApi> view{storage.data(), Vec1{3u}, Vec1{sizeof(int)}};
     try
     {
         alpaka::sort::onHost::sortAll(queue, alpaka::exec::oneApi, view);

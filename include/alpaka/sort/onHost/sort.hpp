@@ -7,6 +7,7 @@
 
 #include <concepts>
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <type_traits>
 #include <utility>
@@ -100,7 +101,7 @@ namespace alpaka::sort::internal
             "alpaka::sort: sortAll requires a writable view (element type must not be const).");
         static_assert(!detail::SortView<T_Compare>, "alpaka::sort: comparator must not be a view.");
 
-        constexpr std::size_t rank = detail::rank_v<T_View>;
+        constexpr size_t rank = detail::rank_v<T_View>;
         if constexpr(rank == 0u)
         {
             fail(opName, "zero-dimensional views are not supported.");
@@ -142,7 +143,7 @@ namespace alpaka::sort::internal
             "alpaka::sort: sortAlong requires a writable view (element type must not be const).");
         static_assert(!detail::SortView<T_Compare>, "alpaka::sort: comparator must not be a view.");
 
-        constexpr std::size_t rank = detail::rank_v<T_View>;
+        constexpr size_t rank = detail::rank_v<T_View>;
         if constexpr(rank == 0u)
         {
             fail(opName, "zero-dimensional views are not supported.");
@@ -192,7 +193,7 @@ namespace alpaka::sort::internal
             "alpaka::sort: sortByKey requires writable keys and values views (element types must not be const).");
         static_assert(!detail::SortView<T_Compare>, "alpaka::sort: comparator must not be a view.");
 
-        constexpr std::size_t rank = detail::rank_v<T_Keys>;
+        constexpr size_t rank = detail::rank_v<T_Keys>;
         if constexpr(rank == 0u)
         {
             fail(opName, "zero-dimensional views are not supported.");
@@ -248,7 +249,7 @@ namespace alpaka::sort::internal
             "alpaka::sort: sortByKey requires writable keys and values views (element types must not be const).");
         static_assert(!detail::SortView<T_Compare>, "alpaka::sort: comparator must not be a view.");
 
-        constexpr std::size_t rank = detail::rank_v<T_Keys>;
+        constexpr size_t rank = detail::rank_v<T_Keys>;
         if constexpr(rank == 0u)
         {
             fail(opName, "zero-dimensional views are not supported.");
@@ -310,11 +311,11 @@ namespace alpaka::sort::internal
             !std::is_const_v<detail::Value_t<T_Indices>>,
             "alpaka::sort: argsort requires writable indices (element type must not be const).");
         static_assert(
-            sizeof(detail::Element_t<T_Indices>) <= sizeof(std::uint64_t),
+            sizeof(detail::Element_t<T_Indices>) <= sizeof(uint64_t),
             "alpaka::sort: index types wider than 64 bits are not supported.");
         static_assert(!detail::SortView<T_Compare>, "alpaka::sort: comparator must not be a view.");
 
-        constexpr std::size_t rank = detail::rank_v<T_Keys>;
+        constexpr size_t rank = detail::rank_v<T_Keys>;
         if constexpr(rank == 0u)
         {
             fail(opName, "zero-dimensional views are not supported.");
@@ -326,7 +327,7 @@ namespace alpaka::sort::internal
             validateSameShape(keyDescriptor, "keys", indexDescriptor, "indices", opName);
             if(keyDescriptor.count > 0u)
                 validateIndexRange<detail::Element_t<T_Indices>>(
-                    static_cast<std::uint64_t>(keyDescriptor.count - 1u),
+                    static_cast<uint64_t>(keyDescriptor.count - 1u),
                     opName);
             validateNoOperandOverlap(
                 keyDescriptor,
@@ -376,11 +377,11 @@ namespace alpaka::sort::internal
             !std::is_const_v<detail::Value_t<T_Indices>>,
             "alpaka::sort: argsort requires writable indices (element type must not be const).");
         static_assert(
-            sizeof(detail::Element_t<T_Indices>) <= sizeof(std::uint64_t),
+            sizeof(detail::Element_t<T_Indices>) <= sizeof(uint64_t),
             "alpaka::sort: index types wider than 64 bits are not supported.");
         static_assert(!detail::SortView<T_Compare>, "alpaka::sort: comparator must not be a view.");
 
-        constexpr std::size_t rank = detail::rank_v<T_Keys>;
+        constexpr size_t rank = detail::rank_v<T_Keys>;
         if constexpr(rank == 0u)
         {
             fail(opName, "zero-dimensional views are not supported.");
@@ -399,7 +400,7 @@ namespace alpaka::sort::internal
             {
                 auto const geometry = sliceGeometry<T_Axis>(keyDescriptor);
                 validateIndexRange<detail::Element_t<T_Indices>>(
-                    static_cast<std::uint64_t>(geometry.sliceLength - 1u),
+                    static_cast<uint64_t>(geometry.sliceLength - 1u),
                     opName);
             }
             validateNoOperandOverlap(

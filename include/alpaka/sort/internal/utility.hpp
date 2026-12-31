@@ -19,7 +19,7 @@
 namespace alpaka::sort::internal
 {
     /** Runtime execution path selected per call (contiguous pointer, adapter, packed, slice loop, argsort). */
-    enum class Path : std::uint8_t
+    enum class Path : uint8_t
     {
         contiguousPointer,
         adapter,
@@ -48,7 +48,7 @@ namespace alpaka::sort::internal
     };
 
     /** Classification of a user comparator for backend-native translation. */
-    enum class ComparatorKind : std::uint8_t
+    enum class ComparatorKind : uint8_t
     {
         less,
         greater,
@@ -97,7 +97,7 @@ namespace alpaka::sort::internal
     };
 
     /** Device fp64 capability reporting class for a sorting backend. */
-    enum class Fp64Support : std::uint8_t
+    enum class Fp64Support : uint8_t
     {
         always,
         deviceQuery,
@@ -147,39 +147,31 @@ namespace alpaka::sort::internal
     }
 
     /** Overflow-checked addition in the 64-bit metadata arithmetic domain. */
-    [[nodiscard]] constexpr std::uint64_t checkedAdd(
-        std::uint64_t a,
-        std::uint64_t b,
-        char const* opName,
-        char const* what)
+    [[nodiscard]] constexpr uint64_t checkedAdd(uint64_t a, uint64_t b, char const* opName, char const* what)
     {
-        if(a > std::numeric_limits<std::uint64_t>::max() - b)
+        if(a > std::numeric_limits<uint64_t>::max() - b)
             throw std::invalid_argument(
                 std::string{"alpaka::sort: "} + opName + ": " + what + " overflows 64-bit arithmetic.");
         return a + b;
     }
 
     /** Overflow-checked multiplication in the 64-bit metadata arithmetic domain. */
-    [[nodiscard]] constexpr std::uint64_t checkedMul(
-        std::uint64_t a,
-        std::uint64_t b,
-        char const* opName,
-        char const* what)
+    [[nodiscard]] constexpr uint64_t checkedMul(uint64_t a, uint64_t b, char const* opName, char const* what)
     {
-        if(a != 0u && b > std::numeric_limits<std::uint64_t>::max() / a)
+        if(a != 0u && b > std::numeric_limits<uint64_t>::max() / a)
             throw std::invalid_argument(
                 std::string{"alpaka::sort: "} + opName + ": " + what + " overflows 64-bit arithmetic.");
         return a * b;
     }
 
-    /** Checked conversion of a count/offset to ``std::ptrdiff_t``. */
-    [[nodiscard]] inline std::ptrdiff_t checkedToDifference(std::uint64_t value, char const* opName, char const* what)
+    /** Checked conversion of a count/offset to ``ptrdiff_t``. */
+    [[nodiscard]] inline ptrdiff_t checkedToDifference(uint64_t value, char const* opName, char const* what)
     {
-        if(value > static_cast<std::uint64_t>(std::numeric_limits<std::ptrdiff_t>::max()))
+        if(value > static_cast<uint64_t>(std::numeric_limits<ptrdiff_t>::max()))
             throw std::invalid_argument(
                 std::string{"alpaka::sort: "} + opName + ": " + what + " (" + toText(value)
                 + ") exceeds ptrdiff_t range.");
-        return static_cast<std::ptrdiff_t>(value);
+        return static_cast<ptrdiff_t>(value);
     }
 
     /** Known alpaka executor tags supported by the sorting module. */

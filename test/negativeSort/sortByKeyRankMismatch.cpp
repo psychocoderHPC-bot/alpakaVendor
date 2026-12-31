@@ -18,8 +18,8 @@ int main()
 {
     auto device = alpaka::onHost::makeHostDevice();
     auto queue = device.makeQueue();
-    using Vec1 = alpaka::Vec<std::size_t, 1u>;
-    using Vec2 = alpaka::Vec<std::size_t, 2u>;
+    using Vec1 = alpaka::Vec<size_t, 1u>;
+    using Vec2 = alpaka::Vec<size_t, 2u>;
 
     std::array<int, 4> keys4{4, 3, 2, 1};
     std::array<int, 4> values4{0, 1, 2, 3};

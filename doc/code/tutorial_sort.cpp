@@ -55,20 +55,20 @@ TEMPLATE_LIST_TEST_CASE("Tutorial: sorting example", "[doc][tutorial][sort]", Te
 
         auto keys = alpaka::onHost::allocUnified<int>(device, 6u);
         std::array<int, 6> const keyInput{9, 2, 7, 4, 8, 3};
-        for(std::size_t i = 0; i < keyInput.size(); ++i)
+        for(size_t i = 0; i < keyInput.size(); ++i)
             keys.data()[i] = keyInput[i];
 
         alpaka::sort::onHost::sort(queue, exec, keys);
         alpaka::onHost::wait(queue);
 
         std::array<int, 6> const keyExpected{2, 3, 4, 7, 8, 9};
-        for(std::size_t i = 0; i < keyExpected.size(); ++i)
+        for(size_t i = 0; i < keyExpected.size(); ++i)
             CHECK(keys.data()[i] == keyExpected[i]);
 
         float const nan = std::numeric_limits<float>::quiet_NaN();
         auto values = alpaka::onHost::allocUnified<float>(device, 5u);
         std::array<float, 5> const floatInput{nan, 2.0f, -1.0f, nan, 0.0f};
-        for(std::size_t i = 0; i < floatInput.size(); ++i)
+        for(size_t i = 0; i < floatInput.size(); ++i)
             values.data()[i] = floatInput[i];
 
         alpaka::sort::onHost::sort(queue, exec, values, NaNLastLess{});

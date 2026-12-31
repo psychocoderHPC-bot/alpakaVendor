@@ -10,6 +10,7 @@
 #include <alpakaTest/sortHelpers.hpp>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <iterator>
 #include <type_traits>
 #include <vector>
@@ -19,7 +20,7 @@ using namespace alpakaVendor::test::sort;
 namespace
 {
     template<typename T>
-    auto makeContiguousView(auto& device, std::vector<T>& storage, alpaka::Vec<std::size_t, 1u> extents)
+    auto makeContiguousView(auto& device, std::vector<T>& storage, alpaka::Vec<size_t, 1u> extents)
     {
         return alpaka::makeView(device, storage.data(), extents);
     }
@@ -33,30 +34,30 @@ TEST_CASE("sort layout logical offset mapping", "[unit][sort][layout]")
     // 1D contiguous.
     {
         std::vector<int> storage(5u, 0);
-        auto view = makeContiguousView(device, storage, alpaka::Vec<std::size_t, 1u>{5u});
+        auto view = makeContiguousView(device, storage, alpaka::Vec<size_t, 1u>{5u});
         auto descriptor = makeViewDescriptor<Access::writable>(view, "test", "data");
         REQUIRE(descriptor.rank == 1u);
         CHECK(descriptor.count == 5u);
         CHECK(descriptor.contiguous);
-        for(std::size_t i = 0u; i < 5u; ++i)
+        for(size_t i = 0u; i < 5u; ++i)
             CHECK(descriptor.offset(i) == i);
     }
 
     // 2D padded row pitch.
     {
-        constexpr std::size_t rows = 3u;
-        constexpr std::size_t cols = 4u;
-        constexpr std::size_t pitch = 7u;
+        constexpr size_t rows = 3u;
+        constexpr size_t cols = 4u;
+        constexpr size_t pitch = 7u;
         std::vector<int> storage(rows * pitch, 0);
-        using Vec2 = alpaka::Vec<std::size_t, 2u>;
+        using Vec2 = alpaka::Vec<size_t, 2u>;
         auto view = alpaka::makeView(device, storage.data(), Vec2{rows, cols}, Vec2{pitch * sizeof(int), sizeof(int)});
         auto descriptor = makeViewDescriptor<Access::writable>(view, "test", "data");
         REQUIRE(descriptor.count == rows * cols);
         CHECK(!descriptor.contiguous);
-        std::size_t flat = 0u;
-        for(std::size_t r = 0u; r < rows; ++r)
+        size_t flat = 0u;
+        for(size_t r = 0u; r < rows; ++r)
         {
-            for(std::size_t c = 0u; c < cols; ++c)
+            for(size_t c = 0u; c < cols; ++c)
             {
                 CHECK(descriptor.offset(flat) == r * pitch + c);
                 ++flat;
@@ -68,12 +69,12 @@ TEST_CASE("sort layout logical offset mapping", "[unit][sort][layout]")
 
     // 3D padded plane pitch and singleton dimension.
     {
-        using Vec3 = alpaka::Vec<std::size_t, 3u>;
-        constexpr std::size_t d0 = 2u;
-        constexpr std::size_t d1 = 3u;
-        constexpr std::size_t d2 = 4u;
-        constexpr std::size_t rowPitch = 6u;
-        constexpr std::size_t planePitch = 3u * rowPitch + 2u;
+        using Vec3 = alpaka::Vec<size_t, 3u>;
+        constexpr size_t d0 = 2u;
+        constexpr size_t d1 = 3u;
+        constexpr size_t d2 = 4u;
+        constexpr size_t rowPitch = 6u;
+        constexpr size_t planePitch = 3u * rowPitch + 2u;
         std::vector<int> storage(d0 * planePitch, 0);
         auto view = alpaka::makeView(
             device,
@@ -82,12 +83,12 @@ TEST_CASE("sort layout logical offset mapping", "[unit][sort][layout]")
             Vec3{planePitch * sizeof(int), rowPitch * sizeof(int), sizeof(int)});
         auto descriptor = makeViewDescriptor<Access::writable>(view, "test", "data");
         CHECK(!descriptor.contiguous);
-        std::size_t flat = 0u;
-        for(std::size_t a = 0u; a < d0; ++a)
+        size_t flat = 0u;
+        for(size_t a = 0u; a < d0; ++a)
         {
-            for(std::size_t b = 0u; b < d1; ++b)
+            for(size_t b = 0u; b < d1; ++b)
             {
-                for(std::size_t c = 0u; c < d2; ++c)
+                for(size_t c = 0u; c < d2; ++c)
                 {
                     CHECK(descriptor.offset(flat) == a * planePitch + b * rowPitch + c);
                     ++flat;
@@ -95,7 +96,7 @@ TEST_CASE("sort layout logical offset mapping", "[unit][sort][layout]")
             }
         }
 
-        using VecS = alpaka::Vec<std::size_t, 3u>;
+        using VecS = alpaka::Vec<size_t, 3u>;
         auto singletonView = alpaka::makeView(
             device,
             storage.data(),
@@ -111,13 +112,13 @@ TEST_CASE("sort layout logical offset mapping", "[unit][sort][layout]")
 
     // 4D contiguous mapping equals flat index.
     {
-        using Vec4 = alpaka::Vec<std::size_t, 4u>;
-        constexpr std::size_t n = 2u * 3u * 2u * 5u;
+        using Vec4 = alpaka::Vec<size_t, 4u>;
+        constexpr size_t n = 2u * 3u * 2u * 5u;
         std::vector<int> storage(n, 0);
         auto view = alpaka::makeView(device, storage.data(), Vec4{2u, 3u, 2u, 5u});
         auto descriptor = makeViewDescriptor<Access::writable>(view, "test", "data");
         CHECK(descriptor.contiguous);
-        for(std::size_t flat = 0u; flat < n; ++flat)
+        for(size_t flat = 0u; flat < n; ++flat)
             CHECK(descriptor.offset(flat) == flat);
     }
 }
@@ -136,7 +137,7 @@ TEST_CASE("sort layout contiguity predicate", "[unit][sort][layout]")
     CHECK(!isLogicallyContiguous<2>({3u, 4u}, {1u, 1u}));
 
     auto device = alpaka::onHost::makeHostDevice();
-    using Vec2 = alpaka::Vec<std::size_t, 2u>;
+    using Vec2 = alpaka::Vec<size_t, 2u>;
     std::vector<int> storage(3u * 5u, 0);
     auto padded = alpaka::makeView(device, storage.data(), Vec2{3u, 4u}, Vec2{5u * sizeof(int), sizeof(int)});
     auto paddedDesc = makeViewDescriptor<Access::writable>(padded, "test", "data");
@@ -177,15 +178,15 @@ TEST_CASE("sort layout stride and logical iterators", "[unit][sort][layout]")
 
     // Logical iterator over a padded 2D view.
     auto device = alpaka::onHost::makeHostDevice();
-    using Vec2 = alpaka::Vec<std::size_t, 2u>;
+    using Vec2 = alpaka::Vec<size_t, 2u>;
     std::vector<int> matrix(2u * 5u, -1);
-    for(std::size_t r = 0u; r < 2u; ++r)
-        for(std::size_t c = 0u; c < 3u; ++c)
+    for(size_t r = 0u; r < 2u; ++r)
+        for(size_t c = 0u; c < 3u; ++c)
             matrix[r * 5u + c] = static_cast<int>(r * 10u + c);
     auto view = alpaka::makeView(device, matrix.data(), Vec2{2u, 3u}, Vec2{5u * sizeof(int), sizeof(int)});
     auto descriptor = makeViewDescriptor<Access::writable>(view, "test", "data");
     LogicalIterator<int, 2u> begin{descriptor, 0};
-    LogicalIterator<int, 2u> end = begin + static_cast<std::ptrdiff_t>(descriptor.count);
+    LogicalIterator<int, 2u> end = begin + static_cast<ptrdiff_t>(descriptor.count);
     CHECK(end - begin == 6);
     std::vector<int> read;
     for(auto it = begin; it != end; ++it)
@@ -221,10 +222,10 @@ TEST_CASE("sort layout slice enumeration", "[unit][sort][layout]")
 
     // 2D padded matrix all axes.
     {
-        using Vec2 = alpaka::Vec<std::size_t, 2u>;
-        constexpr std::size_t rows = 2u;
-        constexpr std::size_t cols = 3u;
-        constexpr std::size_t pitch = 5u;
+        using Vec2 = alpaka::Vec<size_t, 2u>;
+        constexpr size_t rows = 2u;
+        constexpr size_t cols = 3u;
+        constexpr size_t pitch = 5u;
         std::vector<int> storage(rows * pitch, 0);
         auto view = alpaka::makeView(device, storage.data(), Vec2{rows, cols}, Vec2{pitch * sizeof(int), sizeof(int)});
         auto descriptor = makeViewDescriptor<Access::writable>(view, "test", "data");
@@ -249,10 +250,10 @@ TEST_CASE("sort layout slice enumeration", "[unit][sort][layout]")
 
     // 3D all axes.
     {
-        using Vec3 = alpaka::Vec<std::size_t, 3u>;
-        constexpr std::size_t d0 = 2u;
-        constexpr std::size_t d1 = 2u;
-        constexpr std::size_t d2 = 3u;
+        using Vec3 = alpaka::Vec<size_t, 3u>;
+        constexpr size_t d0 = 2u;
+        constexpr size_t d1 = 2u;
+        constexpr size_t d2 = 3u;
         std::vector<int> storage(d0 * d1 * d2, 0);
         auto view = alpaka::makeView(device, storage.data(), Vec3{d0, d1, d2});
         auto descriptor = makeViewDescriptor<Access::writable>(view, "test", "data");
@@ -267,18 +268,18 @@ TEST_CASE("sort layout slice enumeration", "[unit][sort][layout]")
         CHECK(g2.sliceCount == 4u);
         CHECK(g2.sliceLength == 3u);
         CHECK(g2.sliceContiguous);
-        for(std::size_t s = 0u; s < 4u; ++s)
+        for(size_t s = 0u; s < 4u; ++s)
             CHECK(sliceBase<2u>(descriptor, s) == storage.data() + s * 3u);
-        for(std::size_t s = 0u; s < 6u; ++s)
+        for(size_t s = 0u; s < 6u; ++s)
         {
-            std::size_t const expectedOffset = (s / 3u) * 6u + (s % 3u);
+            size_t const expectedOffset = (s / 3u) * 6u + (s % 3u);
             CHECK(sliceBase<1u>(descriptor, s) == storage.data() + expectedOffset);
         }
     }
 
     // Length-one axis and zero extents.
     {
-        using Vec2 = alpaka::Vec<std::size_t, 2u>;
+        using Vec2 = alpaka::Vec<size_t, 2u>;
         std::vector<int> storage(3u, 0);
         auto row = alpaka::makeView(device, storage.data(), Vec2{1u, 3u});
         auto desc = makeViewDescriptor<Access::writable>(row, "test", "data");
@@ -306,7 +307,7 @@ TEST_CASE("sort layout descriptor invariants", "[unit][sort][layout]")
 {
     auto device = alpaka::onHost::makeHostDevice();
     using namespace alpaka::sort::internal;
-    using Vec2 = alpaka::Vec<std::size_t, 2u>;
+    using Vec2 = alpaka::Vec<size_t, 2u>;
 
     std::vector<int> storage(3u * 5u, 0);
     auto padded = alpaka::makeView(device, storage.data(), Vec2{3u, 4u}, Vec2{5u * sizeof(int), sizeof(int)});
@@ -314,7 +315,7 @@ TEST_CASE("sort layout descriptor invariants", "[unit][sort][layout]")
     CHECK(descriptor.count == 12u);
     CHECK(descriptor.strides[0] == 5u);
     CHECK(descriptor.strides[1] == 1u);
-    CHECK(descriptor.beginAddress == reinterpret_cast<std::uintptr_t>(storage.data()));
+    CHECK(descriptor.beginAddress == reinterpret_cast<uintptr_t>(storage.data()));
     // span elements = 1 + 2*5 + 3*1 = 14 elements = 56 bytes.
     CHECK(descriptor.endAddress - descriptor.beginAddress == 14u * sizeof(int));
 
@@ -327,7 +328,7 @@ TEST_CASE("sort layout descriptor invariants", "[unit][sort][layout]")
 
     // Read-only descriptor forces a const element type.
     std::vector<int> const constStorage{1, 2, 3};
-    auto constView = alpaka::makeView(device, constStorage.data(), alpaka::Vec<std::size_t, 1u>{3u});
+    auto constView = alpaka::makeView(device, constStorage.data(), alpaka::Vec<size_t, 1u>{3u});
     auto constDesc = makeViewDescriptor<Access::readOnly>(constView, "test", "keys");
     static_assert(!decltype(constDesc)::writable);
     static_assert(std::is_const_v<typename decltype(constDesc)::value_type>);

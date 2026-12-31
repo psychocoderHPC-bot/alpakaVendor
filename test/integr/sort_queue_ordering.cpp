@@ -24,67 +24,67 @@ namespace
     void runQueuedOrdering(T_Device const& device, T_Queue& queue, T_Exec const& exec)
     {
         auto hostDevice = alpaka::onHost::makeHostDevice();
-        using Vec1 = alpaka::Vec<std::size_t, 1u>;
-        constexpr std::size_t count = 64u;
+        using Vec1 = alpaka::Vec<size_t, 1u>;
+        constexpr size_t count = 64u;
 
         // Queued producer fill/copy -> sort -> queued consumer copy-back -> single wait.
         {
-            std::vector<std::int32_t> source(count);
-            for(std::size_t i = 0u; i < count; ++i)
-                source[i] = static_cast<std::int32_t>((i * 37u) % 101u);
-            auto keyBuffer = allocDeviceCount<std::int32_t>(device, count);
-            auto outBuffer = allocDeviceCount<std::int32_t>(device, count);
+            std::vector<int32_t> source(count);
+            for(size_t i = 0u; i < count; ++i)
+                source[i] = static_cast<int32_t>((i * 37u) % 101u);
+            auto keyBuffer = allocDeviceCount<int32_t>(device, count);
+            auto outBuffer = allocDeviceCount<int32_t>(device, count);
             auto keyView = alpaka::makeView(device, keyBuffer.data(), Vec1{count});
             auto outView = alpaka::makeView(device, outBuffer.data(), Vec1{count});
             auto sourceView = alpaka::makeView(hostDevice, source.data(), Vec1{count});
 
-            alpaka::onHost::fill(queue, keyView, std::int32_t{0});
+            alpaka::onHost::fill(queue, keyView, int32_t{0});
             alpaka::onHost::memcpy(queue, keyView, sourceView);
             alpaka::sort::onHost::sort(queue, exec, keyView);
             alpaka::onHost::memcpy(queue, outView, keyView);
             alpaka::onHost::wait(queue);
 
-            auto const expected = sortedCopy(source, std::less<std::int32_t>{});
-            CHECK(downloadFromDevice<std::int32_t>(queue, hostDevice, outBuffer, count) == expected);
-            CHECK(downloadFromDevice<std::int32_t>(queue, hostDevice, keyBuffer, count) == expected);
+            auto const expected = sortedCopy(source, std::less<int32_t>{});
+            CHECK(downloadFromDevice<int32_t>(queue, hostDevice, outBuffer, count) == expected);
+            CHECK(downloadFromDevice<int32_t>(queue, hostDevice, keyBuffer, count) == expected);
         }
 
         // Queued key/value copy -> stable sort -> copy-back -> wait.
         {
-            std::vector<std::int32_t> duplicateKeys(count);
-            std::vector<std::uint32_t> ids(count);
-            for(std::size_t i = 0u; i < count; ++i)
+            std::vector<int32_t> duplicateKeys(count);
+            std::vector<uint32_t> ids(count);
+            for(size_t i = 0u; i < count; ++i)
             {
-                duplicateKeys[i] = static_cast<std::int32_t>(i % 7u);
-                ids[i] = static_cast<std::uint32_t>(i);
+                duplicateKeys[i] = static_cast<int32_t>(i % 7u);
+                ids[i] = static_cast<uint32_t>(i);
             }
-            auto keyBuffer = allocDeviceCount<std::int32_t>(device, count);
-            auto valueBuffer = allocDeviceCount<std::uint32_t>(device, count);
-            auto outBuffer = allocDeviceCount<std::int32_t>(device, count);
+            auto keyBuffer = allocDeviceCount<int32_t>(device, count);
+            auto valueBuffer = allocDeviceCount<uint32_t>(device, count);
+            auto outBuffer = allocDeviceCount<int32_t>(device, count);
             auto keyView = alpaka::makeView(device, keyBuffer.data(), Vec1{count});
             auto valueView = alpaka::makeView(device, valueBuffer.data(), Vec1{count});
             auto outView = alpaka::makeView(device, outBuffer.data(), Vec1{count});
             auto duplicateKeyView = alpaka::makeView(hostDevice, duplicateKeys.data(), Vec1{count});
             auto idView = alpaka::makeView(hostDevice, ids.data(), Vec1{count});
 
-            alpaka::onHost::fill(queue, keyView, std::int32_t{0});
-            alpaka::onHost::fill(queue, valueView, std::uint32_t{0});
+            alpaka::onHost::fill(queue, keyView, int32_t{0});
+            alpaka::onHost::fill(queue, valueView, uint32_t{0});
             alpaka::onHost::memcpy(queue, keyView, duplicateKeyView);
             alpaka::onHost::memcpy(queue, valueView, idView);
             alpaka::sort::onHost::stableSortByKey(queue, exec, keyView, valueView);
             alpaka::onHost::memcpy(queue, outView, keyView);
             alpaka::onHost::wait(queue);
 
-            auto const keysNow = downloadFromDevice<std::int32_t>(queue, hostDevice, keyBuffer, count);
-            auto const outNow = downloadFromDevice<std::int32_t>(queue, hostDevice, outBuffer, count);
-            auto const valuesNow = downloadFromDevice<std::uint32_t>(queue, hostDevice, valueBuffer, count);
-            CHECK(keysNow == sortedCopy(duplicateKeys, std::less<std::int32_t>{}));
+            auto const keysNow = downloadFromDevice<int32_t>(queue, hostDevice, keyBuffer, count);
+            auto const outNow = downloadFromDevice<int32_t>(queue, hostDevice, outBuffer, count);
+            auto const valuesNow = downloadFromDevice<uint32_t>(queue, hostDevice, valueBuffer, count);
+            CHECK(keysNow == sortedCopy(duplicateKeys, std::less<int32_t>{}));
             CHECK(outNow == keysNow);
-            for(std::size_t i = 0u; i < count; ++i)
+            for(size_t i = 0u; i < count; ++i)
             {
-                std::uint32_t const id = valuesNow[i];
+                uint32_t const id = valuesNow[i];
                 REQUIRE(id < count);
-                CHECK(keysNow[i] == static_cast<std::int32_t>(id % 7u));
+                CHECK(keysNow[i] == static_cast<int32_t>(id % 7u));
                 if(i > 0u && keysNow[i - 1u] == keysNow[i])
                     CHECK(valuesNow[i - 1u] < valuesNow[i]);
             }
@@ -92,37 +92,37 @@ namespace
 
         // Queued argsort ordering and keys unchanged.
         {
-            std::vector<std::int32_t> source(count);
-            for(std::size_t i = 0u; i < count; ++i)
-                source[i] = static_cast<std::int32_t>((i * 53u) % 89u);
-            auto keyBuffer = allocDeviceCount<std::int32_t>(device, count);
-            auto indexBuffer = allocDeviceCount<std::uint32_t>(device, count);
-            auto outBuffer = allocDeviceCount<std::int32_t>(device, count);
-            auto outIndexBuffer = allocDeviceCount<std::uint32_t>(device, count);
+            std::vector<int32_t> source(count);
+            for(size_t i = 0u; i < count; ++i)
+                source[i] = static_cast<int32_t>((i * 53u) % 89u);
+            auto keyBuffer = allocDeviceCount<int32_t>(device, count);
+            auto indexBuffer = allocDeviceCount<uint32_t>(device, count);
+            auto outBuffer = allocDeviceCount<int32_t>(device, count);
+            auto outIndexBuffer = allocDeviceCount<uint32_t>(device, count);
             auto keyView = alpaka::makeView(device, keyBuffer.data(), Vec1{count});
             auto indexView = alpaka::makeView(device, indexBuffer.data(), Vec1{count});
             auto outView = alpaka::makeView(device, outBuffer.data(), Vec1{count});
             auto outIndexView = alpaka::makeView(device, outIndexBuffer.data(), Vec1{count});
             auto sourceView = alpaka::makeView(hostDevice, source.data(), Vec1{count});
 
-            alpaka::onHost::fill(queue, keyView, std::int32_t{0});
-            alpaka::onHost::fill(queue, indexView, std::uint32_t{0});
+            alpaka::onHost::fill(queue, keyView, int32_t{0});
+            alpaka::onHost::fill(queue, indexView, uint32_t{0});
             alpaka::onHost::memcpy(queue, keyView, sourceView);
             alpaka::sort::onHost::stableArgsort(queue, exec, keyView, indexView);
             alpaka::onHost::memcpy(queue, outView, keyView);
             alpaka::onHost::memcpy(queue, outIndexView, indexView);
             alpaka::onHost::wait(queue);
 
-            auto const keysNow = downloadFromDevice<std::int32_t>(queue, hostDevice, keyBuffer, count);
-            auto const outNow = downloadFromDevice<std::int32_t>(queue, hostDevice, outBuffer, count);
-            auto const indicesNow = downloadFromDevice<std::uint32_t>(queue, hostDevice, indexBuffer, count);
-            auto const outIndicesNow = downloadFromDevice<std::uint32_t>(queue, hostDevice, outIndexBuffer, count);
+            auto const keysNow = downloadFromDevice<int32_t>(queue, hostDevice, keyBuffer, count);
+            auto const outNow = downloadFromDevice<int32_t>(queue, hostDevice, outBuffer, count);
+            auto const indicesNow = downloadFromDevice<uint32_t>(queue, hostDevice, indexBuffer, count);
+            auto const outIndicesNow = downloadFromDevice<uint32_t>(queue, hostDevice, outIndexBuffer, count);
             CHECK(keysNow == source);
             CHECK(outNow == source);
-            auto const order = stableOrderOfKeys(source, std::less<std::int32_t>{});
+            auto const order = stableOrderOfKeys(source, std::less<int32_t>{});
             REQUIRE(indicesNow.size() == order.size());
-            for(std::size_t i = 0u; i < count; ++i)
-                CHECK(static_cast<std::size_t>(indicesNow[i]) == order[i]);
+            for(size_t i = 0u; i < count; ++i)
+                CHECK(static_cast<size_t>(indicesNow[i]) == order[i]);
             CHECK(outIndicesNow == indicesNow);
         }
     }
@@ -162,7 +162,7 @@ TEMPLATE_LIST_TEST_CASE(
     {
         auto queue = device.makeQueue();
         auto hostDevice = alpaka::onHost::makeHostDevice();
-        using Vec2 = alpaka::Vec<std::size_t, 2u>;
+        using Vec2 = alpaka::Vec<size_t, 2u>;
         std::vector<int> const storage(16u, 12345);
         auto buffer = allocDeviceCount<int>(device, storage.size());
         uploadToDevice(queue, hostDevice, buffer, storage);

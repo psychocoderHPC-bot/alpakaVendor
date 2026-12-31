@@ -47,7 +47,7 @@ int main()
 {
     auto device = alpaka::onHost::makeHostDevice();
     auto queue = device.makeQueue();
-    using Vec1 = alpaka::Vec<std::size_t, 1u>;
+    using Vec1 = alpaka::Vec<size_t, 1u>;
 
     std::array<NonTrivialElement, 2> nonTrivialValues{};
     auto nonTrivialView = alpaka::makeView(device, nonTrivialValues.data(), Vec1{2u});

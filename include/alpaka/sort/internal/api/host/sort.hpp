@@ -128,9 +128,8 @@ namespace alpaka::sort::internal::host_serial
     }
 
     template<typename T_Descriptor>
-    [[nodiscard]] ALPAKA_FN_HOST_ACC constexpr auto elementPtr(
-        T_Descriptor const& descriptor,
-        std::size_t flat) noexcept -> typename T_Descriptor::pointer
+    [[nodiscard]] ALPAKA_FN_HOST_ACC constexpr auto elementPtr(T_Descriptor const& descriptor, size_t flat) noexcept ->
+        typename T_Descriptor::pointer
     {
         if(descriptor.contiguous)
             return descriptor.data + flat;
@@ -140,15 +139,15 @@ namespace alpaka::sort::internal::host_serial
     template<typename T_Descriptor, unsigned T_Axis>
     [[nodiscard]] ALPAKA_FN_HOST_ACC constexpr auto sliceElementPtr(
         T_Descriptor const& descriptor,
-        std::size_t sliceIndex,
-        std::size_t elementIndex) noexcept -> typename T_Descriptor::pointer
+        size_t sliceIndex,
+        size_t elementIndex) noexcept -> typename T_Descriptor::pointer
     {
         auto* base = sliceBase<T_Axis>(descriptor, sliceIndex);
         return base + elementIndex * descriptor.strides[T_Axis];
     }
 
     template<typename T_Iter, typename T_Compare>
-    inline void sortRange(T_Iter first, std::ptrdiff_t count, Stability stability, T_Compare compare)
+    inline void sortRange(T_Iter first, ptrdiff_t count, Stability stability, T_Compare compare)
     {
         if(stability == Stability::stable)
             std::stable_sort(first, first + count, compare);
@@ -184,7 +183,7 @@ namespace alpaka::sort::internal::host_serial
     {
         using Key = typename T_Descriptor::element_type;
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
-        auto const count = static_cast<std::ptrdiff_t>(descriptor.count);
+        auto const count = static_cast<ptrdiff_t>(descriptor.count);
 
         if(path == Path::contiguousPointer)
         {
@@ -200,10 +199,10 @@ namespace alpaka::sort::internal::host_serial
         {
             std::vector<Key> buffer;
             buffer.reserve(descriptor.count);
-            for(std::size_t i = 0u; i < descriptor.count; ++i)
+            for(size_t i = 0u; i < descriptor.count; ++i)
                 buffer.push_back(descriptor.data[descriptor.offset(i)]);
             sortRange(buffer.data(), count, stability, nativeCompare);
-            for(std::size_t i = 0u; i < descriptor.count; ++i)
+            for(size_t i = 0u; i < descriptor.count; ++i)
                 descriptor.data[descriptor.offset(i)] = buffer[i];
         }
     }
@@ -218,18 +217,18 @@ namespace alpaka::sort::internal::host_serial
         using Key = typename T_Descriptor::element_type;
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
         auto const geometry = sliceGeometry<T_Axis>(descriptor);
-        auto const sliceLength = static_cast<std::ptrdiff_t>(geometry.sliceLength);
-        auto const sliceStride = static_cast<std::ptrdiff_t>(geometry.sliceStride);
+        auto const sliceLength = static_cast<ptrdiff_t>(geometry.sliceLength);
+        auto const sliceStride = static_cast<ptrdiff_t>(geometry.sliceStride);
 
         if(path == Path::sliceLoopContiguous)
         {
-            for(std::size_t slice = 0u; slice < geometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < geometry.sliceCount; ++slice)
                 sortRange(sliceBase<T_Axis>(descriptor, slice), sliceLength, stability, nativeCompare);
         }
         else if(path == Path::sliceLoopAdapter)
         {
             using KeyIt = StridedIterator<typename T_Descriptor::value_type>;
-            for(std::size_t slice = 0u; slice < geometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < geometry.sliceCount; ++slice)
             {
                 KeyIt first{sliceBase<T_Axis>(descriptor, slice), sliceStride, 0};
                 sortRange(first, sliceLength, stability, nativeCompare);
@@ -239,14 +238,14 @@ namespace alpaka::sort::internal::host_serial
         {
             std::vector<Key> buffer;
             buffer.reserve(geometry.sliceLength);
-            for(std::size_t slice = 0u; slice < geometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < geometry.sliceCount; ++slice)
             {
                 buffer.clear();
                 auto* base = sliceBase<T_Axis>(descriptor, slice);
-                for(std::size_t k = 0u; k < geometry.sliceLength; ++k)
+                for(size_t k = 0u; k < geometry.sliceLength; ++k)
                     buffer.push_back(base[k * geometry.sliceStride]);
                 sortRange(buffer.data(), sliceLength, stability, nativeCompare);
-                for(std::size_t k = 0u; k < geometry.sliceLength; ++k)
+                for(size_t k = 0u; k < geometry.sliceLength; ++k)
                     base[k * geometry.sliceStride] = buffer[k];
             }
         }
@@ -262,7 +261,7 @@ namespace alpaka::sort::internal::host_serial
         using Key = typename T_KeyDesc::element_type;
         using Value = typename T_ValueDesc::element_type;
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
-        auto const count = static_cast<std::ptrdiff_t>(descriptor.keys.count);
+        auto const count = static_cast<ptrdiff_t>(descriptor.keys.count);
         auto const keyCompare = PairKeyCompare<std::decay_t<decltype(nativeCompare)>>{nativeCompare};
 
         if(path == Path::contiguousPointer)
@@ -283,13 +282,13 @@ namespace alpaka::sort::internal::host_serial
         {
             std::vector<KeyValuePair<Key, Value>> buffer;
             buffer.reserve(descriptor.keys.count);
-            for(std::size_t i = 0u; i < descriptor.keys.count; ++i)
+            for(size_t i = 0u; i < descriptor.keys.count; ++i)
             {
                 buffer.push_back(
                     KeyValuePair<Key, Value>{*elementPtr(descriptor.keys, i), *elementPtr(descriptor.values, i)});
             }
             sortRange(buffer.data(), count, stability, keyCompare);
-            for(std::size_t i = 0u; i < descriptor.keys.count; ++i)
+            for(size_t i = 0u; i < descriptor.keys.count; ++i)
             {
                 *elementPtr(descriptor.keys, i) = buffer[i].key;
                 *elementPtr(descriptor.values, i) = buffer[i].value;
@@ -309,16 +308,16 @@ namespace alpaka::sort::internal::host_serial
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
         auto const keyGeometry = sliceGeometry<T_Axis>(descriptor.keys);
         auto const valueGeometry = sliceGeometry<T_Axis>(descriptor.values);
-        auto const sliceLength = static_cast<std::ptrdiff_t>(keyGeometry.sliceLength);
-        auto const keyStride = static_cast<std::ptrdiff_t>(keyGeometry.sliceStride);
-        auto const valueStride = static_cast<std::ptrdiff_t>(valueGeometry.sliceStride);
+        auto const sliceLength = static_cast<ptrdiff_t>(keyGeometry.sliceLength);
+        auto const keyStride = static_cast<ptrdiff_t>(keyGeometry.sliceStride);
+        auto const valueStride = static_cast<ptrdiff_t>(valueGeometry.sliceStride);
         auto const keyCompare = PairKeyCompare<std::decay_t<decltype(nativeCompare)>>{nativeCompare};
 
         if(path == Path::sliceLoopContiguous)
         {
             using KeyIt = typename T_KeyDesc::pointer;
             using ValueIt = typename T_ValueDesc::pointer;
-            for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
             {
                 ZipIterator<KeyIt, ValueIt> first{
                     sliceBase<T_Axis>(descriptor.keys, slice),
@@ -330,7 +329,7 @@ namespace alpaka::sort::internal::host_serial
         {
             using KeyIt = StridedIterator<typename T_KeyDesc::value_type>;
             using ValueIt = StridedIterator<typename T_ValueDesc::value_type>;
-            for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
             {
                 KeyIt keyIt{sliceBase<T_Axis>(descriptor.keys, slice), keyStride, 0};
                 ValueIt valueIt{sliceBase<T_Axis>(descriptor.values, slice), valueStride, 0};
@@ -342,12 +341,12 @@ namespace alpaka::sort::internal::host_serial
         {
             std::vector<KeyValuePair<Key, Value>> buffer;
             buffer.reserve(keyGeometry.sliceLength);
-            for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
             {
                 buffer.clear();
                 auto* keyBase = sliceBase<T_Axis>(descriptor.keys, slice);
                 auto* valueBase = sliceBase<T_Axis>(descriptor.values, slice);
-                for(std::size_t k = 0u; k < keyGeometry.sliceLength; ++k)
+                for(size_t k = 0u; k < keyGeometry.sliceLength; ++k)
                 {
                     buffer.push_back(
                         KeyValuePair<Key, Value>{
@@ -355,7 +354,7 @@ namespace alpaka::sort::internal::host_serial
                             valueBase[k * valueGeometry.sliceStride]});
                 }
                 sortRange(buffer.data(), sliceLength, stability, keyCompare);
-                for(std::size_t k = 0u; k < keyGeometry.sliceLength; ++k)
+                for(size_t k = 0u; k < keyGeometry.sliceLength; ++k)
                 {
                     keyBase[k * keyGeometry.sliceStride] = buffer[k].key;
                     valueBase[k * valueGeometry.sliceStride] = buffer[k].value;
@@ -374,13 +373,13 @@ namespace alpaka::sort::internal::host_serial
         using Key = typename T_KeyDesc::element_type;
         using Index = typename T_IndexDesc::element_type;
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
-        auto const count = static_cast<std::ptrdiff_t>(descriptor.keys.count);
+        auto const count = static_cast<ptrdiff_t>(descriptor.keys.count);
 
         if(path == Path::argsortDirect)
         {
             using KeyIt = typename T_KeyDesc::pointer;
             auto* indexBase = descriptor.indices.data;
-            for(std::size_t i = 0u; i < descriptor.keys.count; ++i)
+            for(size_t i = 0u; i < descriptor.keys.count; ++i)
                 indexBase[i] = static_cast<Index>(i);
             IndirectCompare<KeyIt, std::decay_t<decltype(nativeCompare)>> indirect{
                 descriptor.keys.data,
@@ -396,17 +395,17 @@ namespace alpaka::sort::internal::host_serial
             if(descriptor.indices.contiguous)
             {
                 auto* indexBase = descriptor.indices.data;
-                for(std::size_t i = 0u; i < descriptor.keys.count; ++i)
+                for(size_t i = 0u; i < descriptor.keys.count; ++i)
                     indexBase[i] = static_cast<Index>(i);
                 sortRange(indexBase, count, stability, indirect);
             }
             else
             {
                 std::vector<Index> permutation(descriptor.keys.count);
-                for(std::size_t i = 0u; i < descriptor.keys.count; ++i)
+                for(size_t i = 0u; i < descriptor.keys.count; ++i)
                     permutation[i] = static_cast<Index>(i);
                 sortRange(permutation.data(), count, stability, indirect);
-                for(std::size_t i = 0u; i < descriptor.keys.count; ++i)
+                for(size_t i = 0u; i < descriptor.keys.count; ++i)
                     descriptor.indices.data[descriptor.indices.offset(i)] = permutation[i];
             }
         }
@@ -414,16 +413,16 @@ namespace alpaka::sort::internal::host_serial
         {
             std::vector<Key> packedKeys;
             packedKeys.reserve(descriptor.keys.count);
-            for(std::size_t i = 0u; i < descriptor.keys.count; ++i)
+            for(size_t i = 0u; i < descriptor.keys.count; ++i)
                 packedKeys.push_back(*elementPtr(descriptor.keys, i));
             std::vector<Index> permutation(descriptor.keys.count);
-            for(std::size_t i = 0u; i < descriptor.keys.count; ++i)
+            for(size_t i = 0u; i < descriptor.keys.count; ++i)
                 permutation[i] = static_cast<Index>(i);
             IndirectCompare<Key const*, std::decay_t<decltype(nativeCompare)>> indirect{
                 static_cast<Key const*>(packedKeys.data()),
                 nativeCompare};
             sortRange(permutation.data(), count, stability, indirect);
-            for(std::size_t i = 0u; i < descriptor.keys.count; ++i)
+            for(size_t i = 0u; i < descriptor.keys.count; ++i)
                 descriptor.indices.data[descriptor.indices.offset(i)] = permutation[i];
         }
     }
@@ -440,17 +439,17 @@ namespace alpaka::sort::internal::host_serial
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
         auto const keyGeometry = sliceGeometry<T_Axis>(descriptor.keys);
         auto const indexGeometry = sliceGeometry<T_Axis>(descriptor.indices);
-        auto const sliceLength = static_cast<std::ptrdiff_t>(keyGeometry.sliceLength);
-        auto const keyStride = static_cast<std::ptrdiff_t>(keyGeometry.sliceStride);
+        auto const sliceLength = static_cast<ptrdiff_t>(keyGeometry.sliceLength);
+        auto const keyStride = static_cast<ptrdiff_t>(keyGeometry.sliceStride);
 
         if(path == Path::argsortDirect)
         {
             using KeyIt = typename T_KeyDesc::pointer;
-            for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
             {
                 auto* keyBase = sliceBase<T_Axis>(descriptor.keys, slice);
                 auto* indexBase = sliceBase<T_Axis>(descriptor.indices, slice);
-                for(std::size_t k = 0u; k < keyGeometry.sliceLength; ++k)
+                for(size_t k = 0u; k < keyGeometry.sliceLength; ++k)
                     indexBase[k] = static_cast<Index>(k);
                 IndirectCompare<KeyIt, std::decay_t<decltype(nativeCompare)>> indirect{keyBase, nativeCompare};
                 sortRange(indexBase, sliceLength, stability, indirect);
@@ -461,11 +460,11 @@ namespace alpaka::sort::internal::host_serial
             using KeyIt = StridedIterator<typename T_KeyDesc::value_type>;
             if(indexGeometry.sliceStride == 1u)
             {
-                for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
+                for(size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
                 {
                     auto* keyBase = sliceBase<T_Axis>(descriptor.keys, slice);
                     auto* indexBase = sliceBase<T_Axis>(descriptor.indices, slice);
-                    for(std::size_t k = 0u; k < keyGeometry.sliceLength; ++k)
+                    for(size_t k = 0u; k < keyGeometry.sliceLength; ++k)
                         indexBase[k] = static_cast<Index>(k);
                     IndirectCompare<KeyIt, std::decay_t<decltype(nativeCompare)>> indirect{
                         KeyIt{keyBase, keyStride, 0},
@@ -476,17 +475,17 @@ namespace alpaka::sort::internal::host_serial
             else
             {
                 std::vector<Index> permutation(keyGeometry.sliceLength);
-                for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
+                for(size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
                 {
                     auto* keyBase = sliceBase<T_Axis>(descriptor.keys, slice);
                     auto* indexBase = sliceBase<T_Axis>(descriptor.indices, slice);
-                    for(std::size_t k = 0u; k < keyGeometry.sliceLength; ++k)
+                    for(size_t k = 0u; k < keyGeometry.sliceLength; ++k)
                         permutation[k] = static_cast<Index>(k);
                     IndirectCompare<KeyIt, std::decay_t<decltype(nativeCompare)>> indirect{
                         KeyIt{keyBase, keyStride, 0},
                         nativeCompare};
                     sortRange(permutation.data(), sliceLength, stability, indirect);
-                    for(std::size_t k = 0u; k < keyGeometry.sliceLength; ++k)
+                    for(size_t k = 0u; k < keyGeometry.sliceLength; ++k)
                         indexBase[k * indexGeometry.sliceStride] = permutation[k];
                 }
             }
@@ -496,20 +495,20 @@ namespace alpaka::sort::internal::host_serial
             std::vector<Key> packedKeys;
             packedKeys.reserve(keyGeometry.sliceLength);
             std::vector<Index> permutation(keyGeometry.sliceLength);
-            for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
             {
                 auto* keyBase = sliceBase<T_Axis>(descriptor.keys, slice);
                 auto* indexBase = sliceBase<T_Axis>(descriptor.indices, slice);
                 packedKeys.clear();
-                for(std::size_t k = 0u; k < keyGeometry.sliceLength; ++k)
+                for(size_t k = 0u; k < keyGeometry.sliceLength; ++k)
                     packedKeys.push_back(keyBase[k * keyGeometry.sliceStride]);
-                for(std::size_t k = 0u; k < keyGeometry.sliceLength; ++k)
+                for(size_t k = 0u; k < keyGeometry.sliceLength; ++k)
                     permutation[k] = static_cast<Index>(k);
                 IndirectCompare<Key const*, std::decay_t<decltype(nativeCompare)>> indirect{
                     static_cast<Key const*>(packedKeys.data()),
                     nativeCompare};
                 sortRange(permutation.data(), sliceLength, stability, indirect);
-                for(std::size_t k = 0u; k < keyGeometry.sliceLength; ++k)
+                for(size_t k = 0u; k < keyGeometry.sliceLength; ++k)
                     indexBase[k * indexGeometry.sliceStride] = permutation[k];
             }
         }
@@ -522,7 +521,7 @@ namespace alpaka::sort::internal::host_serial
         if constexpr(T_Scope::isAlong)
         {
             auto const geometry = sliceGeometry<T_Scope::axis>(indices);
-            for(std::size_t slice = 0u; slice < geometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < geometry.sliceCount; ++slice)
                 *sliceBase<T_Scope::axis>(indices, slice) = static_cast<Index>(0);
         }
         else
@@ -567,7 +566,7 @@ namespace alpaka::sort::internal::host_thrust
     }
 
     template<typename T_Iterator, typename T_Compare>
-    inline void thrustSortRange(T_Iterator first, std::ptrdiff_t count, Stability stability, T_Compare const& compare)
+    inline void thrustSortRange(T_Iterator first, ptrdiff_t count, Stability stability, T_Compare const& compare)
     {
         auto policy = hostPolicy();
         if(stability == Stability::stable)
@@ -580,7 +579,7 @@ namespace alpaka::sort::internal::host_thrust
     inline void thrustSortByKeyRange(
         T_Key* keys,
         T_Value* values,
-        std::ptrdiff_t count,
+        ptrdiff_t count,
         Stability stability,
         T_Compare const& compare)
     {
@@ -600,7 +599,7 @@ namespace alpaka::sort::internal::host_thrust
     {
         using Key = typename T_Descriptor::element_type;
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
-        auto const count = static_cast<std::ptrdiff_t>(descriptor.count);
+        auto const count = static_cast<ptrdiff_t>(descriptor.count);
 
         if(path == Path::contiguousPointer)
         {
@@ -616,10 +615,10 @@ namespace alpaka::sort::internal::host_thrust
         {
             std::vector<Key> buffer;
             buffer.reserve(descriptor.count);
-            for(std::size_t i = 0u; i < descriptor.count; ++i)
+            for(size_t i = 0u; i < descriptor.count; ++i)
                 buffer.push_back(descriptor.data[descriptor.offset(i)]);
             thrustSortRange(buffer.data(), count, stability, nativeCompare);
-            for(std::size_t i = 0u; i < descriptor.count; ++i)
+            for(size_t i = 0u; i < descriptor.count; ++i)
                 descriptor.data[descriptor.offset(i)] = buffer[i];
         }
     }
@@ -634,18 +633,18 @@ namespace alpaka::sort::internal::host_thrust
         using Key = typename T_Descriptor::element_type;
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
         auto const geometry = sliceGeometry<T_Axis>(descriptor);
-        auto const sliceLength = static_cast<std::ptrdiff_t>(geometry.sliceLength);
-        auto const sliceStride = static_cast<std::ptrdiff_t>(geometry.sliceStride);
+        auto const sliceLength = static_cast<ptrdiff_t>(geometry.sliceLength);
+        auto const sliceStride = static_cast<ptrdiff_t>(geometry.sliceStride);
 
         if(path == Path::sliceLoopContiguous)
         {
-            for(std::size_t slice = 0u; slice < geometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < geometry.sliceCount; ++slice)
                 thrustSortRange(sliceBase<T_Axis>(descriptor, slice), sliceLength, stability, nativeCompare);
         }
         else if(path == Path::sliceLoopAdapter)
         {
             using KeyIt = StridedIterator<typename T_Descriptor::value_type>;
-            for(std::size_t slice = 0u; slice < geometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < geometry.sliceCount; ++slice)
             {
                 KeyIt first{sliceBase<T_Axis>(descriptor, slice), sliceStride, 0};
                 thrustSortRange(first, sliceLength, stability, nativeCompare);
@@ -655,14 +654,14 @@ namespace alpaka::sort::internal::host_thrust
         {
             std::vector<Key> buffer;
             buffer.reserve(geometry.sliceLength);
-            for(std::size_t slice = 0u; slice < geometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < geometry.sliceCount; ++slice)
             {
                 buffer.clear();
                 auto* base = sliceBase<T_Axis>(descriptor, slice);
-                for(std::size_t k = 0u; k < geometry.sliceLength; ++k)
+                for(size_t k = 0u; k < geometry.sliceLength; ++k)
                     buffer.push_back(base[k * geometry.sliceStride]);
                 thrustSortRange(buffer.data(), sliceLength, stability, nativeCompare);
-                for(std::size_t k = 0u; k < geometry.sliceLength; ++k)
+                for(size_t k = 0u; k < geometry.sliceLength; ++k)
                     base[k * geometry.sliceStride] = buffer[k];
             }
         }
@@ -678,7 +677,7 @@ namespace alpaka::sort::internal::host_thrust
         using Key = typename T_KeyDesc::element_type;
         using Value = typename T_ValueDesc::element_type;
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
-        auto const count = static_cast<std::ptrdiff_t>(descriptor.keys.count);
+        auto const count = static_cast<ptrdiff_t>(descriptor.keys.count);
         auto const keyCompare = host_serial::PairKeyCompare<std::decay_t<decltype(nativeCompare)>>{nativeCompare};
 
         if(path == Path::contiguousPointer)
@@ -696,7 +695,7 @@ namespace alpaka::sort::internal::host_thrust
         {
             std::vector<host_serial::KeyValuePair<Key, Value>> buffer;
             buffer.reserve(descriptor.keys.count);
-            for(std::size_t i = 0u; i < descriptor.keys.count; ++i)
+            for(size_t i = 0u; i < descriptor.keys.count; ++i)
             {
                 buffer.push_back(
                     host_serial::KeyValuePair<Key, Value>{
@@ -704,7 +703,7 @@ namespace alpaka::sort::internal::host_thrust
                         descriptor.values.data[descriptor.values.offset(i)]});
             }
             thrustSortRange(buffer.data(), count, stability, keyCompare);
-            for(std::size_t i = 0u; i < descriptor.keys.count; ++i)
+            for(size_t i = 0u; i < descriptor.keys.count; ++i)
             {
                 descriptor.keys.data[descriptor.keys.offset(i)] = buffer[i].key;
                 descriptor.values.data[descriptor.values.offset(i)] = buffer[i].value;
@@ -724,14 +723,14 @@ namespace alpaka::sort::internal::host_thrust
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
         auto const keyGeometry = sliceGeometry<T_Axis>(descriptor.keys);
         auto const valueGeometry = sliceGeometry<T_Axis>(descriptor.values);
-        auto const sliceLength = static_cast<std::ptrdiff_t>(keyGeometry.sliceLength);
-        auto const keyStride = static_cast<std::ptrdiff_t>(keyGeometry.sliceStride);
-        auto const valueStride = static_cast<std::ptrdiff_t>(valueGeometry.sliceStride);
+        auto const sliceLength = static_cast<ptrdiff_t>(keyGeometry.sliceLength);
+        auto const keyStride = static_cast<ptrdiff_t>(keyGeometry.sliceStride);
+        auto const valueStride = static_cast<ptrdiff_t>(valueGeometry.sliceStride);
         auto const keyCompare = host_serial::PairKeyCompare<std::decay_t<decltype(nativeCompare)>>{nativeCompare};
 
         if(path == Path::sliceLoopContiguous)
         {
-            for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
             {
                 thrustSortByKeyRange(
                     sliceBase<T_Axis>(descriptor.keys, slice),
@@ -745,7 +744,7 @@ namespace alpaka::sort::internal::host_thrust
         {
             using KeyIt = StridedIterator<typename T_KeyDesc::value_type>;
             using ValueIt = StridedIterator<typename T_ValueDesc::value_type>;
-            for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
             {
                 KeyIt keyIt{sliceBase<T_Axis>(descriptor.keys, slice), keyStride, 0};
                 ValueIt valueIt{sliceBase<T_Axis>(descriptor.values, slice), valueStride, 0};
@@ -757,12 +756,12 @@ namespace alpaka::sort::internal::host_thrust
         {
             std::vector<host_serial::KeyValuePair<Key, Value>> buffer;
             buffer.reserve(keyGeometry.sliceLength);
-            for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
             {
                 buffer.clear();
                 auto* keyBase = sliceBase<T_Axis>(descriptor.keys, slice);
                 auto* valueBase = sliceBase<T_Axis>(descriptor.values, slice);
-                for(std::size_t k = 0u; k < keyGeometry.sliceLength; ++k)
+                for(size_t k = 0u; k < keyGeometry.sliceLength; ++k)
                 {
                     buffer.push_back(
                         host_serial::KeyValuePair<Key, Value>{
@@ -770,7 +769,7 @@ namespace alpaka::sort::internal::host_thrust
                             valueBase[k * valueGeometry.sliceStride]});
                 }
                 thrustSortRange(buffer.data(), sliceLength, stability, keyCompare);
-                for(std::size_t k = 0u; k < keyGeometry.sliceLength; ++k)
+                for(size_t k = 0u; k < keyGeometry.sliceLength; ++k)
                 {
                     keyBase[k * keyGeometry.sliceStride] = buffer[k].key;
                     valueBase[k * valueGeometry.sliceStride] = buffer[k].value;
@@ -789,7 +788,7 @@ namespace alpaka::sort::internal::host_thrust
         using Key = typename T_KeyDesc::element_type;
         using Index = typename T_IndexDesc::element_type;
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
-        auto const count = static_cast<std::ptrdiff_t>(descriptor.keys.count);
+        auto const count = static_cast<ptrdiff_t>(descriptor.keys.count);
         auto policy = hostPolicy();
 
         auto sortIndices = [&](auto keyIterator)
@@ -807,7 +806,7 @@ namespace alpaka::sort::internal::host_thrust
                 std::vector<Index> permutation(descriptor.keys.count);
                 thrust::sequence(policy, permutation.data(), permutation.data() + count, Index{0});
                 thrustSortRange(permutation.data(), count, stability, indirect);
-                for(std::size_t i = 0u; i < descriptor.keys.count; ++i)
+                for(size_t i = 0u; i < descriptor.keys.count; ++i)
                     descriptor.indices.data[descriptor.indices.offset(i)] = permutation[i];
             }
         };
@@ -832,7 +831,7 @@ namespace alpaka::sort::internal::host_thrust
         {
             std::vector<Key> packedKeys;
             packedKeys.reserve(descriptor.keys.count);
-            for(std::size_t i = 0u; i < descriptor.keys.count; ++i)
+            for(size_t i = 0u; i < descriptor.keys.count; ++i)
                 packedKeys.push_back(descriptor.keys.data[descriptor.keys.offset(i)]);
             std::vector<Index> permutation(descriptor.keys.count);
             thrust::sequence(policy, permutation.data(), permutation.data() + count, Index{0});
@@ -840,7 +839,7 @@ namespace alpaka::sort::internal::host_thrust
                 static_cast<Key const*>(packedKeys.data()),
                 nativeCompare};
             thrustSortRange(permutation.data(), count, stability, indirect);
-            for(std::size_t i = 0u; i < descriptor.keys.count; ++i)
+            for(size_t i = 0u; i < descriptor.keys.count; ++i)
                 descriptor.indices.data[descriptor.indices.offset(i)] = permutation[i];
         }
     }
@@ -857,13 +856,13 @@ namespace alpaka::sort::internal::host_thrust
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
         auto const keyGeometry = sliceGeometry<T_Axis>(descriptor.keys);
         auto const indexGeometry = sliceGeometry<T_Axis>(descriptor.indices);
-        auto const sliceLength = static_cast<std::ptrdiff_t>(keyGeometry.sliceLength);
-        auto const keyStride = static_cast<std::ptrdiff_t>(keyGeometry.sliceStride);
+        auto const sliceLength = static_cast<ptrdiff_t>(keyGeometry.sliceLength);
+        auto const keyStride = static_cast<ptrdiff_t>(keyGeometry.sliceStride);
         auto policy = hostPolicy();
 
         if(path == Path::argsortDirect)
         {
-            for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
             {
                 auto* keyBase = sliceBase<T_Axis>(descriptor.keys, slice);
                 auto* indexBase = sliceBase<T_Axis>(descriptor.indices, slice);
@@ -878,7 +877,7 @@ namespace alpaka::sort::internal::host_thrust
             if(indexGeometry.sliceStride != 1u)
                 permutation.resize(keyGeometry.sliceLength);
 
-            auto processSlice = [&](auto keyIterator, std::size_t slice)
+            auto processSlice = [&](auto keyIterator, size_t slice)
             {
                 using KeyIt = std::decay_t<decltype(keyIterator)>;
                 auto* indexBase = sliceBase<T_Axis>(descriptor.indices, slice);
@@ -892,20 +891,20 @@ namespace alpaka::sort::internal::host_thrust
                 {
                     thrust::sequence(policy, permutation.data(), permutation.data() + sliceLength, Index{0});
                     thrustSortRange(permutation.data(), sliceLength, stability, indirect);
-                    for(std::size_t k = 0u; k < keyGeometry.sliceLength; ++k)
+                    for(size_t k = 0u; k < keyGeometry.sliceLength; ++k)
                         indexBase[k * indexGeometry.sliceStride] = permutation[k];
                 }
             };
 
             if(keyGeometry.sliceStride == 1u)
             {
-                for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
+                for(size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
                     processSlice(sliceBase<T_Axis>(descriptor.keys, slice), slice);
             }
             else
             {
                 using KeyIt = StridedIterator<typename T_KeyDesc::value_type>;
-                for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
+                for(size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
                 {
                     KeyIt first{sliceBase<T_Axis>(descriptor.keys, slice), keyStride, 0};
                     processSlice(first, slice);
@@ -917,19 +916,19 @@ namespace alpaka::sort::internal::host_thrust
             std::vector<Key> packedKeys;
             packedKeys.reserve(keyGeometry.sliceLength);
             std::vector<Index> permutation(keyGeometry.sliceLength);
-            for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
             {
                 auto* keyBase = sliceBase<T_Axis>(descriptor.keys, slice);
                 auto* indexBase = sliceBase<T_Axis>(descriptor.indices, slice);
                 packedKeys.clear();
-                for(std::size_t k = 0u; k < keyGeometry.sliceLength; ++k)
+                for(size_t k = 0u; k < keyGeometry.sliceLength; ++k)
                     packedKeys.push_back(keyBase[k * keyGeometry.sliceStride]);
                 thrust::sequence(policy, permutation.data(), permutation.data() + sliceLength, Index{0});
                 IndirectCompare<Key const*, std::decay_t<decltype(nativeCompare)>> indirect{
                     static_cast<Key const*>(packedKeys.data()),
                     nativeCompare};
                 thrustSortRange(permutation.data(), sliceLength, stability, indirect);
-                for(std::size_t k = 0u; k < keyGeometry.sliceLength; ++k)
+                for(size_t k = 0u; k < keyGeometry.sliceLength; ++k)
                     indexBase[k * indexGeometry.sliceStride] = permutation[k];
             }
         }

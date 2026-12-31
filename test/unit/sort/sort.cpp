@@ -68,8 +68,8 @@ namespace
     void runSortSizeMatrix(T_Device const& device, T_Queue& queue, T_Exec const& exec, bool runDescending)
     {
         auto hostDevice = alpaka::onHost::makeHostDevice();
-        using Vec1 = alpaka::Vec<std::size_t, 1u>;
-        for(std::size_t size : SortSizes)
+        using Vec1 = alpaka::Vec<size_t, 1u>;
+        for(size_t size : SortSizes)
         {
             for(auto distribution : AllDistributions)
             {
@@ -105,11 +105,11 @@ namespace
         T_Queue& queue,
         T_Exec const& exec,
         Distribution distribution,
-        std::size_t size,
-        std::uint64_t seed)
+        size_t size,
+        uint64_t seed)
     {
         auto hostDevice = alpaka::onHost::makeHostDevice();
-        using Vec1 = alpaka::Vec<std::size_t, 1u>;
+        using Vec1 = alpaka::Vec<size_t, 1u>;
         auto original = makeData<T>(distribution, size, seed);
         auto buffer = allocDeviceCount<T>(device, size);
         auto view = alpaka::makeView(device, buffer.data(), Vec1{size});
@@ -131,14 +131,14 @@ namespace
         REQUIRE(originalSlices.size() == resultSlices.size());
         auto const* originalBase = originalView.data();
         auto const* resultBase = resultView.data();
-        for(std::size_t slice = 0u; slice < originalSlices.size(); ++slice)
+        for(size_t slice = 0u; slice < originalSlices.size(); ++slice)
         {
             REQUIRE(originalSlices[slice].size() == resultSlices[slice].size());
             std::vector<Element> originalValues;
             std::vector<Element> resultValues;
             originalValues.reserve(originalSlices[slice].size());
             resultValues.reserve(resultSlices[slice].size());
-            for(std::size_t k = 0u; k < originalSlices[slice].size(); ++k)
+            for(size_t k = 0u; k < originalSlices[slice].size(); ++k)
             {
                 originalValues.push_back(originalBase[originalSlices[slice][k]]);
                 resultValues.push_back(resultBase[resultSlices[slice][k]]);
@@ -157,7 +157,7 @@ namespace
         bool descending,
         bool stable)
     {
-        using Vec3 = alpaka::Vec<std::size_t, 3u>;
+        using Vec3 = alpaka::Vec<size_t, 3u>;
         auto buffer = allocDeviceCount<int>(device, original.size());
         uploadToDevice(queue, hostDevice, buffer, original);
         auto view = alpaka::makeView(device, buffer.data(), Vec3{2u, 2u, 3u});
@@ -187,7 +187,7 @@ namespace
     void checkNaNLastSorted(std::vector<T> const& actual, std::vector<T> const& expected)
     {
         REQUIRE(actual.size() == expected.size());
-        for(std::size_t i = 0u; i < expected.size(); ++i)
+        for(size_t i = 0u; i < expected.size(); ++i)
         {
             if(expected[i] != expected[i])
                 CHECK(actual[i] != actual[i]);
@@ -210,17 +210,17 @@ TEMPLATE_LIST_TEST_CASE("sort sizes distributions and types", "[unit][sort]", Te
     else
     {
         auto queue = device.makeQueue();
-        runSortSizeMatrix<std::int32_t>(device, queue, exec, true);
-        runSortSizeMatrix<std::uint32_t>(device, queue, exec, false);
-        runSortSizeMatrix<std::int64_t>(device, queue, exec, false);
-        runSortSizeMatrix<std::uint64_t>(device, queue, exec, false);
+        runSortSizeMatrix<int32_t>(device, queue, exec, true);
+        runSortSizeMatrix<uint32_t>(device, queue, exec, false);
+        runSortSizeMatrix<int64_t>(device, queue, exec, false);
+        runSortSizeMatrix<uint64_t>(device, queue, exec, false);
         runSortSizeMatrix<float>(device, queue, exec, false);
         if(deviceSupportsDouble(device))
             runSortSizeMatrix<double>(device, queue, exec, false);
 
         for(auto distribution : AllDistributions)
         {
-            runLargeSort<std::int32_t>(
+            runLargeSort<int32_t>(
                 device,
                 queue,
                 exec,
@@ -228,7 +228,7 @@ TEMPLATE_LIST_TEST_CASE("sort sizes distributions and types", "[unit][sort]", Te
                 LargeSeededSize,
                 0x1234u + static_cast<unsigned>(distribution));
         }
-        runLargeSort<std::uint64_t>(device, queue, exec, Distribution::RandomSeeded, VeryLargeSeededSize, 0xBEEFu);
+        runLargeSort<uint64_t>(device, queue, exec, Distribution::RandomSeeded, VeryLargeSeededSize, 0xBEEFu);
     }
 }
 
@@ -245,9 +245,9 @@ TEMPLATE_LIST_TEST_CASE("sort families aliases and axes", "[unit][sort]", TestBa
     {
         auto queue = device.makeQueue();
         auto hostDevice = alpaka::onHost::makeHostDevice();
-        using Vec1 = alpaka::Vec<std::size_t, 1u>;
-        using Vec2 = alpaka::Vec<std::size_t, 2u>;
-        using Vec3 = alpaka::Vec<std::size_t, 3u>;
+        using Vec1 = alpaka::Vec<size_t, 1u>;
+        using Vec2 = alpaka::Vec<size_t, 2u>;
+        using Vec3 = alpaka::Vec<size_t, 3u>;
 
         // 1D short aliases: sort and stableSort.
         {
@@ -339,7 +339,7 @@ TEMPLATE_LIST_TEST_CASE("sort comparators records nan and signed zero", "[unit][
     {
         auto queue = device.makeQueue();
         auto hostDevice = alpaka::onHost::makeHostDevice();
-        using Vec1 = alpaka::Vec<std::size_t, 1u>;
+        using Vec1 = alpaka::Vec<size_t, 1u>;
 
         // Less / Greater defaults.
         {
@@ -388,7 +388,7 @@ TEMPLATE_LIST_TEST_CASE("sort comparators records nan and signed zero", "[unit][
             auto result = downloadFromDevice<RecordKey>(queue, hostDevice, buffer, original.size());
             auto expected = sortedCopy(original, RecordPayloadLess{});
             REQUIRE(result.size() == expected.size());
-            for(std::size_t i = 0u; i < result.size(); ++i)
+            for(size_t i = 0u; i < result.size(); ++i)
             {
                 CHECK(result[i].tag == expected[i].tag);
                 CHECK(result[i].payload == expected[i].payload);
@@ -399,7 +399,7 @@ TEMPLATE_LIST_TEST_CASE("sort comparators records nan and signed zero", "[unit][
             auto stableResult = downloadFromDevice<RecordKey>(queue, hostDevice, buffer, original.size());
             auto stableExpected = sortedCopy(original, RecordTagLess{}, true);
             REQUIRE(stableResult.size() == stableExpected.size());
-            for(std::size_t i = 0u; i < stableResult.size(); ++i)
+            for(size_t i = 0u; i < stableResult.size(); ++i)
             {
                 CHECK(stableResult[i].tag == stableExpected[i].tag);
                 CHECK(stableResult[i].payload == stableExpected[i].payload);
@@ -407,8 +407,8 @@ TEMPLATE_LIST_TEST_CASE("sort comparators records nan and signed zero", "[unit][
 
             // Stable duplicate records.
             std::vector<RecordKey> duplicates;
-            for(std::int16_t i = 0; i < 40; ++i)
-                duplicates.push_back(RecordKey{static_cast<std::uint32_t>(i % 4), static_cast<std::int16_t>(39 - i)});
+            for(int16_t i = 0; i < 40; ++i)
+                duplicates.push_back(RecordKey{static_cast<uint32_t>(i % 4), static_cast<int16_t>(39 - i)});
             auto duplicateBuffer = allocDeviceCount<RecordKey>(device, duplicates.size());
             auto duplicateView = alpaka::makeView(device, duplicateBuffer.data(), Vec1{duplicates.size()});
             uploadToDevice(queue, hostDevice, duplicateBuffer, duplicates);
@@ -417,7 +417,7 @@ TEMPLATE_LIST_TEST_CASE("sort comparators records nan and signed zero", "[unit][
                 = downloadFromDevice<RecordKey>(queue, hostDevice, duplicateBuffer, duplicates.size());
             auto duplicateExpected = sortedCopy(duplicates, RecordTagLess{}, true);
             REQUIRE(duplicateResult.size() == duplicateExpected.size());
-            for(std::size_t i = 0u; i < duplicateResult.size(); ++i)
+            for(size_t i = 0u; i < duplicateResult.size(); ++i)
             {
                 CHECK(duplicateResult[i].tag == duplicateExpected[i].tag);
                 CHECK(duplicateResult[i].payload == duplicateExpected[i].payload);
@@ -436,9 +436,9 @@ TEMPLATE_LIST_TEST_CASE("sort comparators records nan and signed zero", "[unit][
             auto result = downloadFromDevice<float>(queue, hostDevice, buffer, original.size());
             checkNaNLastSorted(result, sortedCopy(original, NaNLastLess{}));
             REQUIRE(result.size() == original.size());
-            for(std::size_t i = 0u; i < 6u; ++i)
+            for(size_t i = 0u; i < 6u; ++i)
                 CHECK(result[i] == result[i]);
-            for(std::size_t i = 6u; i < result.size(); ++i)
+            for(size_t i = 6u; i < result.size(); ++i)
                 CHECK(result[i] != result[i]);
 
             uploadToDevice(queue, hostDevice, buffer, original);
@@ -473,21 +473,21 @@ TEMPLATE_LIST_TEST_CASE("sort comparators records nan and signed zero", "[unit][
 
         // Numeric extremes.
         {
-            std::vector<std::int32_t> const intValues{
-                std::numeric_limits<std::int32_t>::max(),
-                std::numeric_limits<std::int32_t>::min(),
+            std::vector<int32_t> const intValues{
+                std::numeric_limits<int32_t>::max(),
+                std::numeric_limits<int32_t>::min(),
                 0,
                 -1,
                 1,
-                std::numeric_limits<std::int32_t>::max(),
-                std::numeric_limits<std::int32_t>::min()};
-            auto intBuffer = allocDeviceCount<std::int32_t>(device, intValues.size());
+                std::numeric_limits<int32_t>::max(),
+                std::numeric_limits<int32_t>::min()};
+            auto intBuffer = allocDeviceCount<int32_t>(device, intValues.size());
             auto intView = alpaka::makeView(device, intBuffer.data(), Vec1{intValues.size()});
             uploadToDevice(queue, hostDevice, intBuffer, intValues);
             alpaka::sort::onHost::sort(queue, exec, intView);
             CHECK(
-                downloadFromDevice<std::int32_t>(queue, hostDevice, intBuffer, intValues.size())
-                == sortedCopy(intValues, std::less<std::int32_t>{}));
+                downloadFromDevice<int32_t>(queue, hostDevice, intBuffer, intValues.size())
+                == sortedCopy(intValues, std::less<int32_t>{}));
 
             float const inf = std::numeric_limits<float>::infinity();
             float const lowest = std::numeric_limits<float>::lowest();
@@ -542,19 +542,19 @@ TEMPLATE_LIST_TEST_CASE("sort layouts padding guards and axes", "[unit][sort]", 
     {
         auto queue = device.makeQueue();
         auto hostDevice = alpaka::onHost::makeHostDevice();
-        using Vec1 = alpaka::Vec<std::size_t, 1u>;
-        using Vec2 = alpaka::Vec<std::size_t, 2u>;
-        using Vec3 = alpaka::Vec<std::size_t, 3u>;
-        using Vec4 = alpaka::Vec<std::size_t, 4u>;
+        using Vec1 = alpaka::Vec<size_t, 1u>;
+        using Vec2 = alpaka::Vec<size_t, 2u>;
+        using Vec3 = alpaka::Vec<size_t, 3u>;
+        using Vec4 = alpaka::Vec<size_t, 4u>;
 
         // 2D row-padded view with prefix and suffix guard elements.
         {
-            constexpr std::size_t rows = 3u;
-            constexpr std::size_t cols = 4u;
-            constexpr std::size_t rowPitch = 7u;
-            constexpr std::size_t prefix = 5u;
-            constexpr std::size_t suffix = 4u;
-            constexpr std::size_t storageSize = prefix + rows * rowPitch + suffix;
+            constexpr size_t rows = 3u;
+            constexpr size_t cols = 4u;
+            constexpr size_t rowPitch = 7u;
+            constexpr size_t prefix = 5u;
+            constexpr size_t suffix = 4u;
+            constexpr size_t storageSize = prefix + rows * rowPitch + suffix;
             std::vector<int> hostStorage(storageSize, Sentinel);
             auto hostBase = alpaka::makeView(hostDevice, hostStorage.data(), Vec1{storageSize});
             auto hostView = alpaka::makeView(
@@ -586,12 +586,12 @@ TEMPLATE_LIST_TEST_CASE("sort layouts padding guards and axes", "[unit][sort]", 
 
         // 3D plane-padded view.
         {
-            constexpr std::size_t d0 = 2u;
-            constexpr std::size_t d1 = 3u;
-            constexpr std::size_t d2 = 4u;
-            constexpr std::size_t rowPitch = 6u;
-            constexpr std::size_t planePitch = 3u * rowPitch + 2u;
-            constexpr std::size_t storageSize = d0 * planePitch + 3u;
+            constexpr size_t d0 = 2u;
+            constexpr size_t d1 = 3u;
+            constexpr size_t d2 = 4u;
+            constexpr size_t rowPitch = 6u;
+            constexpr size_t planePitch = 3u * rowPitch + 2u;
+            constexpr size_t storageSize = d0 * planePitch + 3u;
             std::vector<int> hostStorage(storageSize, Sentinel);
             auto hostView = alpaka::makeView(
                 hostDevice,
@@ -622,9 +622,9 @@ TEMPLATE_LIST_TEST_CASE("sort layouts padding guards and axes", "[unit][sort]", 
 
         // Offset subview of a contiguous 2D matrix with prefix and suffix guards.
         {
-            constexpr std::size_t rows = 4u;
-            constexpr std::size_t cols = 5u;
-            constexpr std::size_t storageSize = rows * cols;
+            constexpr size_t rows = 4u;
+            constexpr size_t cols = 5u;
+            constexpr size_t storageSize = rows * cols;
             std::vector<int> hostStorage(storageSize, Sentinel);
             auto hostBase = alpaka::makeView(hostDevice, hostStorage.data(), Vec1{storageSize});
             auto hostFull = alpaka::makeView(hostDevice, hostStorage.data(), Vec2{rows, cols});
@@ -647,8 +647,8 @@ TEMPLATE_LIST_TEST_CASE("sort layouts padding guards and axes", "[unit][sort]", 
 
         // Contiguous 4D view with leading and trailing guard elements.
         {
-            constexpr std::size_t n = 2u * 3u * 2u * 5u;
-            constexpr std::size_t storageSize = n + 7u;
+            constexpr size_t n = 2u * 3u * 2u * 5u;
+            constexpr size_t storageSize = n + 7u;
             std::vector<int> hostStorage(storageSize, Sentinel);
             auto hostView = alpaka::makeView(hostDevice, hostStorage.data() + 3u, Vec4{2u, 3u, 2u, 5u});
             auto const values = makeData<int>(Distribution::AlternatingExtremes, n, 19u);
@@ -699,10 +699,10 @@ TEMPLATE_LIST_TEST_CASE("sort layouts padding guards and axes", "[unit][sort]", 
 
         // Every axis of a padded 2D matrix with padding guards.
         {
-            constexpr std::size_t rows = 2u;
-            constexpr std::size_t cols = 5u;
-            constexpr std::size_t rowPitch = 8u;
-            constexpr std::size_t storageSize = rows * rowPitch;
+            constexpr size_t rows = 2u;
+            constexpr size_t cols = 5u;
+            constexpr size_t rowPitch = 8u;
+            constexpr size_t storageSize = rows * rowPitch;
             auto const values = makeData<int>(Distribution::DuplicateHeavy, rows * cols, 31u);
             std::vector<int> hostStorage(storageSize, Sentinel);
             auto hostView = alpaka::makeView(
@@ -775,8 +775,8 @@ TEMPLATE_LIST_TEST_CASE("sort default and anyExecutor resolution", "[unit][sort]
     auto const defaultAvailable = isSortBackendEnabledFor(device, defaultExec);
     auto const testAvailable = isSortBackendEnabledFor(device, exec);
     auto hostDevice = alpaka::onHost::makeHostDevice();
-    using Vec1 = alpaka::Vec<std::size_t, 1u>;
-    using Vec2 = alpaka::Vec<std::size_t, 2u>;
+    using Vec1 = alpaka::Vec<size_t, 1u>;
+    using Vec2 = alpaka::Vec<size_t, 2u>;
 
     auto checkCall
         = [&](auto const& expectationExec, bool available, auto&& call, auto&& verify, auto&& verifyUnchanged)
@@ -877,10 +877,10 @@ TEMPLATE_LIST_TEST_CASE("sort default and anyExecutor resolution", "[unit][sort]
     // stableArgsort and argsort resolve through the default executor and anyExecutor.
     {
         std::vector<int> const originalKeys{40, 10, 30, 10};
-        std::vector<std::uint32_t> const originalIndices(4u, 0u);
-        std::vector<std::uint32_t> const expectedStableIndices{1u, 3u, 2u, 0u};
+        std::vector<uint32_t> const originalIndices(4u, 0u);
+        std::vector<uint32_t> const expectedStableIndices{1u, 3u, 2u, 0u};
         auto keyBuffer = allocDeviceCount<int>(device, originalKeys.size());
-        auto indexBuffer = allocDeviceCount<std::uint32_t>(device, originalIndices.size());
+        auto indexBuffer = allocDeviceCount<uint32_t>(device, originalIndices.size());
         auto keyView = alpaka::makeView(device, keyBuffer.data(), Vec1{originalKeys.size()});
         auto indexView = alpaka::makeView(device, indexBuffer.data(), Vec1{originalIndices.size()});
         auto checkStableArgsort = [&](auto const& expectationExec, bool available, auto const& invoke)
@@ -894,7 +894,7 @@ TEMPLATE_LIST_TEST_CASE("sort default and anyExecutor resolution", "[unit][sort]
             auto verify = [&]()
             {
                 CHECK(
-                    downloadFromDevice<std::uint32_t>(queue, hostDevice, indexBuffer, originalIndices.size())
+                    downloadFromDevice<uint32_t>(queue, hostDevice, indexBuffer, originalIndices.size())
                     == expectedStableIndices);
                 CHECK(downloadFromDevice<int>(queue, hostDevice, keyBuffer, originalKeys.size()) == originalKeys);
             };
@@ -902,7 +902,7 @@ TEMPLATE_LIST_TEST_CASE("sort default and anyExecutor resolution", "[unit][sort]
             {
                 CHECK(downloadFromDevice<int>(queue, hostDevice, keyBuffer, originalKeys.size()) == originalKeys);
                 CHECK(
-                    downloadFromDevice<std::uint32_t>(queue, hostDevice, indexBuffer, originalIndices.size())
+                    downloadFromDevice<uint32_t>(queue, hostDevice, indexBuffer, originalIndices.size())
                     == originalIndices);
             };
             checkCall(expectationExec, available, call, verify, verifyUnchanged);
@@ -931,25 +931,24 @@ TEMPLATE_LIST_TEST_CASE("sort default and anyExecutor resolution", "[unit][sort]
             auto verify = [&]()
             {
                 auto keys = downloadFromDevice<int>(queue, hostDevice, keyBuffer, originalKeys.size());
-                auto indices
-                    = downloadFromDevice<std::uint32_t>(queue, hostDevice, indexBuffer, originalIndices.size());
+                auto indices = downloadFromDevice<uint32_t>(queue, hostDevice, indexBuffer, originalIndices.size());
                 CHECK(keys == originalKeys);
                 std::vector<bool> seen(indices.size(), false);
-                for(std::size_t i = 0u; i < indices.size(); ++i)
+                for(size_t i = 0u; i < indices.size(); ++i)
                 {
-                    std::size_t const index = static_cast<std::size_t>(indices[i]);
+                    size_t const index = static_cast<size_t>(indices[i]);
                     REQUIRE(index < indices.size());
                     CHECK(!seen[index]);
                     seen[index] = true;
                     if(i > 0u)
-                        CHECK(originalKeys[static_cast<std::size_t>(indices[i - 1u])] <= originalKeys[index]);
+                        CHECK(originalKeys[static_cast<size_t>(indices[i - 1u])] <= originalKeys[index]);
                 }
             };
             auto verifyUnchanged = [&]()
             {
                 CHECK(downloadFromDevice<int>(queue, hostDevice, keyBuffer, originalKeys.size()) == originalKeys);
                 CHECK(
-                    downloadFromDevice<std::uint32_t>(queue, hostDevice, indexBuffer, originalIndices.size())
+                    downloadFromDevice<uint32_t>(queue, hostDevice, indexBuffer, originalIndices.size())
                     == originalIndices);
             };
             checkCall(expectationExec, available, call, verify, verifyUnchanged);

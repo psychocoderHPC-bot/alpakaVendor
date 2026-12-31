@@ -21,7 +21,7 @@ using namespace alpakaVendor::test::sort;
 namespace
 {
     constexpr int Sentinel = static_cast<int>(0xA5A5'A5A5u);
-    constexpr std::uint32_t IndexSentinel = 0xFFFF'FFFFu;
+    constexpr uint32_t IndexSentinel = 0xFFFF'FFFFu;
 
     struct AbsoluteLess
     {
@@ -35,15 +35,15 @@ namespace
     void runRepeatedPaddedKeyValue(T_Device const& device, T_Queue& queue, T_Exec const& exec)
     {
         auto hostDevice = alpaka::onHost::makeHostDevice();
-        using Vec2 = alpaka::Vec<std::size_t, 2u>;
-        constexpr std::size_t rows = 4u;
-        constexpr std::size_t cols = 5u;
-        constexpr std::size_t rowPitch = 8u;
-        constexpr std::size_t count = rows * cols;
-        constexpr std::size_t storageSize = rows * rowPitch;
+        using Vec2 = alpaka::Vec<size_t, 2u>;
+        constexpr size_t rows = 4u;
+        constexpr size_t cols = 5u;
+        constexpr size_t rowPitch = 8u;
+        constexpr size_t count = rows * cols;
+        constexpr size_t storageSize = rows * rowPitch;
         auto const keyOriginal = makeData<int>(Distribution::DuplicateHeavy, count, 501u);
         std::vector<int> valueOriginal(count);
-        for(std::size_t i = 0u; i < count; ++i)
+        for(size_t i = 0u; i < count; ++i)
             valueOriginal[i] = static_cast<int>(i);
 
         std::vector<int> keyStorage(storageSize, Sentinel);
@@ -74,7 +74,7 @@ namespace
             Vec2{rows, cols},
             Vec2{rowPitch * sizeof(int), sizeof(int)});
 
-        for(std::size_t iteration = 0u; iteration < 32u; ++iteration)
+        for(size_t iteration = 0u; iteration < 32u; ++iteration)
         {
             uploadToDevice(queue, hostDevice, keyBuffer, keyStorage);
             uploadToDevice(queue, hostDevice, valueBuffer, valueStorage);
@@ -93,7 +93,7 @@ namespace
                 Vec2{rowPitch * sizeof(int), sizeof(int)});
             auto const keysNow = readLogical(resultKeyView);
             auto const valuesNow = readLogical(resultValueView);
-            for(std::size_t i = 0u; i < count; ++i)
+            for(size_t i = 0u; i < count; ++i)
             {
                 CHECK(keysNow[i] == keyOriginal[order[i]]);
                 CHECK(valuesNow[i] == static_cast<int>(order[i]));
@@ -109,7 +109,7 @@ namespace
         // Multiple calls queued without an intermediate wait keep independent workspaces alive until the wait.
         uploadToDevice(queue, hostDevice, keyBuffer, keyStorage);
         uploadToDevice(queue, hostDevice, valueBuffer, valueStorage);
-        for(std::size_t call = 0u; call < 8u; ++call)
+        for(size_t call = 0u; call < 8u; ++call)
             alpaka::sort::onHost::stableSortByKeyAll(queue, exec, deviceKeyView, deviceValueView);
         alpaka::onHost::wait(queue);
         auto keyResult = downloadFromDevice<int>(queue, hostDevice, keyBuffer, storageSize);
@@ -126,7 +126,7 @@ namespace
             Vec2{rowPitch * sizeof(int), sizeof(int)});
         auto const keysNow = readLogical(resultKeyView);
         auto const valuesNow = readLogical(resultValueView);
-        for(std::size_t i = 0u; i < count; ++i)
+        for(size_t i = 0u; i < count; ++i)
         {
             CHECK(keysNow[i] == keyOriginal[order[i]]);
             CHECK(valuesNow[i] == static_cast<int>(order[i]));
@@ -139,16 +139,16 @@ namespace
     void runRepeatedPaddedArgsort(T_Device const& device, T_Queue& queue, T_Exec const& exec)
     {
         auto hostDevice = alpaka::onHost::makeHostDevice();
-        using Vec2 = alpaka::Vec<std::size_t, 2u>;
-        constexpr std::size_t rows = 4u;
-        constexpr std::size_t cols = 5u;
-        constexpr std::size_t rowPitch = 8u;
-        constexpr std::size_t count = rows * cols;
-        constexpr std::size_t storageSize = rows * rowPitch;
+        using Vec2 = alpaka::Vec<size_t, 2u>;
+        constexpr size_t rows = 4u;
+        constexpr size_t cols = 5u;
+        constexpr size_t rowPitch = 8u;
+        constexpr size_t count = rows * cols;
+        constexpr size_t storageSize = rows * rowPitch;
         auto const keyOriginal = makeData<int>(Distribution::DuplicateHeavy, count, 503u);
 
         std::vector<int> keyStorage(storageSize, Sentinel);
-        std::vector<std::uint32_t> indexStorage(storageSize, IndexSentinel);
+        std::vector<uint32_t> indexStorage(storageSize, IndexSentinel);
         auto hostKeyView = alpaka::makeView(
             hostDevice,
             keyStorage.data(),
@@ -158,29 +158,29 @@ namespace
             hostDevice,
             indexStorage.data(),
             Vec2{rows, cols},
-            Vec2{rowPitch * sizeof(std::uint32_t), sizeof(std::uint32_t)});
+            Vec2{rowPitch * sizeof(uint32_t), sizeof(uint32_t)});
         writeLogical(hostKeyView, keyOriginal);
-        writeLogical(hostIndexView, std::vector<std::uint32_t>(count, 0u));
+        writeLogical(hostIndexView, std::vector<uint32_t>(count, 0u));
         auto const keySnapshot = snapshotBytes(hostKeyView, storageSize * sizeof(int));
-        auto const indexSnapshot = snapshotBytes(hostIndexView, storageSize * sizeof(std::uint32_t));
+        auto const indexSnapshot = snapshotBytes(hostIndexView, storageSize * sizeof(uint32_t));
 
         auto keyBuffer = allocDeviceCount<int>(device, storageSize);
-        auto indexBuffer = allocDeviceCount<std::uint32_t>(device, storageSize);
+        auto indexBuffer = allocDeviceCount<uint32_t>(device, storageSize);
         auto deviceKeyView
             = alpaka::makeView(device, keyBuffer.data(), Vec2{rows, cols}, Vec2{rowPitch * sizeof(int), sizeof(int)});
         auto deviceIndexView = alpaka::makeView(
             device,
             indexBuffer.data(),
             Vec2{rows, cols},
-            Vec2{rowPitch * sizeof(std::uint32_t), sizeof(std::uint32_t)});
+            Vec2{rowPitch * sizeof(uint32_t), sizeof(uint32_t)});
 
-        for(std::size_t iteration = 0u; iteration < 16u; ++iteration)
+        for(size_t iteration = 0u; iteration < 16u; ++iteration)
         {
             uploadToDevice(queue, hostDevice, keyBuffer, keyStorage);
             uploadToDevice(queue, hostDevice, indexBuffer, indexStorage);
             alpaka::sort::onHost::argsortAll(queue, exec, deviceKeyView, deviceIndexView);
             auto keyResult = downloadFromDevice<int>(queue, hostDevice, keyBuffer, storageSize);
-            auto indexResult = downloadFromDevice<std::uint32_t>(queue, hostDevice, indexBuffer, storageSize);
+            auto indexResult = downloadFromDevice<uint32_t>(queue, hostDevice, indexBuffer, storageSize);
             auto resultKeyView = alpaka::makeView(
                 hostDevice,
                 keyResult.data(),
@@ -190,12 +190,12 @@ namespace
                 hostDevice,
                 indexResult.data(),
                 Vec2{rows, cols},
-                Vec2{rowPitch * sizeof(std::uint32_t), sizeof(std::uint32_t)});
+                Vec2{rowPitch * sizeof(uint32_t), sizeof(uint32_t)});
             checkSameBytes(keySnapshot, snapshotBytes(resultKeyView, storageSize * sizeof(int)));
             checkPaddingUntouched(
                 resultIndexView,
                 indexResult.data(),
-                indexResult.size() * sizeof(std::uint32_t),
+                indexResult.size() * sizeof(uint32_t),
                 indexSnapshot);
             auto const indicesNow = readLogical(resultIndexView);
             std::vector<bool> seen(count, false);
@@ -242,11 +242,11 @@ TEMPLATE_LIST_TEST_CASE(
     {
         auto hostDevice = alpaka::onHost::makeHostDevice();
         auto queue = device.makeQueue();
-        using Vec1 = alpaka::Vec<std::size_t, 1u>;
+        using Vec1 = alpaka::Vec<size_t, 1u>;
         std::vector<int> const keysOriginal{5, 1, 4, 1, 3};
-        std::vector<std::uint32_t> const indicesOriginal(keysOriginal.size(), 0u);
+        std::vector<uint32_t> const indicesOriginal(keysOriginal.size(), 0u);
         auto keyBuffer = allocDeviceCount<int>(device, keysOriginal.size());
-        auto indexBuffer = allocDeviceCount<std::uint32_t>(device, indicesOriginal.size());
+        auto indexBuffer = allocDeviceCount<uint32_t>(device, indicesOriginal.size());
         auto keyView = alpaka::makeView(device, keyBuffer.data(), Vec1{keysOriginal.size()});
         auto indexView = alpaka::makeView(device, indexBuffer.data(), Vec1{indicesOriginal.size()});
         uploadToDevice(queue, hostDevice, keyBuffer, keysOriginal);
@@ -257,8 +257,8 @@ TEMPLATE_LIST_TEST_CASE(
         }
         alpaka::onHost::wait(queue);
         CHECK(
-            downloadFromDevice<std::uint32_t>(queue, hostDevice, indexBuffer, indicesOriginal.size())
-            == std::vector<std::uint32_t>{1u, 3u, 4u, 2u, 0u});
+            downloadFromDevice<uint32_t>(queue, hostDevice, indexBuffer, indicesOriginal.size())
+            == std::vector<uint32_t>{1u, 3u, 4u, 2u, 0u});
         CHECK(downloadFromDevice<int>(queue, hostDevice, keyBuffer, keysOriginal.size()) == keysOriginal);
     }
 }
@@ -277,7 +277,7 @@ TEMPLATE_LIST_TEST_CASE("sort independent queues and disjoint buffers", "[integr
         auto hostDevice = alpaka::onHost::makeHostDevice();
         auto queueA = device.makeQueue();
         auto queueB = device.makeQueue();
-        using Vec1 = alpaka::Vec<std::size_t, 1u>;
+        using Vec1 = alpaka::Vec<size_t, 1u>;
         auto const dataA = makeData<int>(Distribution::RandomSeeded, 4096u, 601u);
         auto const dataB = makeData<int>(Distribution::RandomSeeded, 4096u, 607u);
         auto const expectedA = sortedCopy(dataA, std::less<int>{});

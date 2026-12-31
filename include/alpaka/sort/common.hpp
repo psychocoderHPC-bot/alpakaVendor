@@ -58,7 +58,7 @@ namespace alpaka::sort
     };
 
     /** Recommended default index type for argsort examples and helper allocations. */
-    using DefaultIndex = std::uint64_t;
+    using DefaultIndex = uint64_t;
 
     namespace detail
     {
@@ -76,7 +76,7 @@ namespace alpaka::sort
 
         /** Compile-time rank of a view. */
         template<typename T_View>
-        inline constexpr std::size_t rank_v = std::remove_cvref_t<T_View>::dim();
+        inline constexpr size_t rank_v = std::remove_cvref_t<T_View>::dim();
 
         /** Trivially copyable, non-void, destructible value type. */
         template<typename T>

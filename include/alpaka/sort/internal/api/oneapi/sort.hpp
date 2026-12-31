@@ -61,12 +61,10 @@ namespace alpaka::sort::internal::oneapi_device
 {
     /** Enqueue an alpaka kernel over a one-dimensional frame specification. */
     template<typename T_Queue, typename T_Kernel, typename... T_Args>
-    inline void enqueueKernel(T_Queue& queue, std::size_t count, T_Kernel kernel, T_Args&&... args)
+    inline void enqueueKernel(T_Queue& queue, size_t count, T_Kernel kernel, T_Args&&... args)
     {
-        auto const frameSpec = alpaka::onHost::getFrameSpec(
-            queue.getDevice(),
-            alpaka::exec::OneApi{},
-            alpaka::Vec<std::size_t, 1u>{count});
+        auto const frameSpec
+            = alpaka::onHost::getFrameSpec(queue.getDevice(), alpaka::exec::OneApi{}, alpaka::Vec<size_t, 1u>{count});
         queue.enqueue(frameSpec, alpaka::KernelBundle{kernel, ALPAKA_FORWARD(args)...});
     }
 
@@ -96,7 +94,7 @@ namespace alpaka::sort::internal::oneapi_device
     inline void oneapiSortRange(
         T_Policy& policy,
         T_Key* first,
-        std::ptrdiff_t count,
+        ptrdiff_t count,
         Stability stability,
         T_Compare const& compare)
     {
@@ -111,7 +109,7 @@ namespace alpaka::sort::internal::oneapi_device
         T_Policy& policy,
         T_Key* keys,
         T_Value* values,
-        std::ptrdiff_t count,
+        ptrdiff_t count,
         Stability stability,
         T_Compare const& compare)
     {
@@ -128,7 +126,7 @@ namespace alpaka::sort::internal::oneapi_device
         ALPAKA_FN_ACC void operator()(
             alpaka::onAcc::concepts::Acc auto const& acc,
             T_Descriptor descriptor,
-            std::size_t count,
+            size_t count,
             T_Destination* destination) const
         {
             for(auto const [flat] :
@@ -144,7 +142,7 @@ namespace alpaka::sort::internal::oneapi_device
         ALPAKA_FN_ACC void operator()(
             alpaka::onAcc::concepts::Acc auto const& acc,
             T_Source const* source,
-            std::size_t count,
+            size_t count,
             T_Descriptor descriptor) const
         {
             for(auto const [flat] :
@@ -160,8 +158,8 @@ namespace alpaka::sort::internal::oneapi_device
         ALPAKA_FN_ACC void operator()(
             alpaka::onAcc::concepts::Acc auto const& acc,
             T_Value* base,
-            std::size_t stride,
-            std::size_t count,
+            size_t stride,
+            size_t count,
             T_Destination* destination) const
         {
             for(auto const [k] :
@@ -177,9 +175,9 @@ namespace alpaka::sort::internal::oneapi_device
         ALPAKA_FN_ACC void operator()(
             alpaka::onAcc::concepts::Acc auto const& acc,
             T_Source const* source,
-            std::size_t count,
+            size_t count,
             T_Value* base,
-            std::size_t stride) const
+            size_t stride) const
         {
             for(auto const [k] :
                 alpaka::onAcc::makeIdxMap(acc, alpaka::onAcc::worker::threadsInGrid, alpaka::IdxRange{count}))
@@ -191,10 +189,8 @@ namespace alpaka::sort::internal::oneapi_device
     template<typename T_Index>
     struct IndexIotaKernel
     {
-        ALPAKA_FN_ACC void operator()(
-            alpaka::onAcc::concepts::Acc auto const& acc,
-            std::size_t count,
-            T_Index* destination) const
+        ALPAKA_FN_ACC void operator()(alpaka::onAcc::concepts::Acc auto const& acc, size_t count, T_Index* destination)
+            const
         {
             for(auto const [flat] :
                 alpaka::onAcc::makeIdxMap(acc, alpaka::onAcc::worker::threadsInGrid, alpaka::IdxRange{count}))
@@ -220,10 +216,8 @@ namespace alpaka::sort::internal::oneapi_device
             }
             else
             {
-                for([[maybe_unused]] auto const [flat] : alpaka::onAcc::makeIdxMap(
-                        acc,
-                        alpaka::onAcc::worker::threadsInGrid,
-                        alpaka::IdxRange{std::size_t{1u}}))
+                for([[maybe_unused]] auto const [flat] :
+                    alpaka::onAcc::makeIdxMap(acc, alpaka::onAcc::worker::threadsInGrid, alpaka::IdxRange{size_t{1u}}))
                     indices.data[indices.offset(0u)] = Index{0};
             }
         }
@@ -233,7 +227,7 @@ namespace alpaka::sort::internal::oneapi_device
     inline void enqueueGatherLogical(
         T_Queue& queue,
         T_Descriptor const& descriptor,
-        std::size_t count,
+        size_t count,
         T_Destination* destination)
     {
         enqueueKernel(
@@ -249,7 +243,7 @@ namespace alpaka::sort::internal::oneapi_device
     inline void enqueueScatterLogical(
         T_Queue& queue,
         T_Source const* source,
-        std::size_t count,
+        size_t count,
         T_Descriptor const& descriptor)
     {
         enqueueKernel(queue, count, ScatterLogicalKernel<T_Source, T_Descriptor>{}, source, count, descriptor);
@@ -259,8 +253,8 @@ namespace alpaka::sort::internal::oneapi_device
     inline void enqueueGatherStrided(
         T_Queue& queue,
         T_Value* base,
-        std::size_t stride,
-        std::size_t count,
+        size_t stride,
+        size_t count,
         T_Destination* destination)
     {
         enqueueKernel(queue, count, GatherStridedKernel<T_Value, T_Destination>{}, base, stride, count, destination);
@@ -270,15 +264,15 @@ namespace alpaka::sort::internal::oneapi_device
     inline void enqueueScatterStrided(
         T_Queue& queue,
         T_Source const* source,
-        std::size_t count,
+        size_t count,
         T_Value* base,
-        std::size_t stride)
+        size_t stride)
     {
         enqueueKernel(queue, count, ScatterStridedKernel<T_Source, T_Value>{}, source, count, base, stride);
     }
 
     template<typename T_Queue, typename T_Index>
-    inline void enqueueIndexIota(T_Queue& queue, std::size_t count, T_Index* destination)
+    inline void enqueueIndexIota(T_Queue& queue, size_t count, T_Index* destination)
     {
         enqueueKernel(queue, count, IndexIotaKernel<T_Index>{}, count, destination);
     }
@@ -292,7 +286,7 @@ namespace alpaka::sort::internal::oneapi_device
             enqueueKernel(queue, geometry.sliceCount, TrivialIndexZeroKernel<T_Scope, T_IndexDesc>{}, indices);
         }
         else
-            enqueueKernel(queue, std::size_t{1u}, TrivialIndexZeroKernel<T_Scope, T_IndexDesc>{}, indices);
+            enqueueKernel(queue, size_t{1u}, TrivialIndexZeroKernel<T_Scope, T_IndexDesc>{}, indices);
     }
 
     template<typename T_Policy, typename T_Queue, typename T_Descriptor, typename T_Compare>
@@ -307,7 +301,7 @@ namespace alpaka::sort::internal::oneapi_device
     {
         using Key = typename T_Descriptor::element_type;
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
-        auto const count = static_cast<std::ptrdiff_t>(descriptor.count);
+        auto const count = static_cast<ptrdiff_t>(descriptor.count);
 
         if(path == Path::contiguousPointer)
         {
@@ -335,17 +329,17 @@ namespace alpaka::sort::internal::oneapi_device
         using Key = typename T_Descriptor::element_type;
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
         auto const geometry = sliceGeometry<T_Axis>(descriptor);
-        auto const sliceLength = static_cast<std::ptrdiff_t>(geometry.sliceLength);
+        auto const sliceLength = static_cast<ptrdiff_t>(geometry.sliceLength);
 
         if(path == Path::sliceLoopContiguous)
         {
-            for(std::size_t slice = 0u; slice < geometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < geometry.sliceCount; ++slice)
                 oneapiSortRange(policy, sliceBase<T_Axis>(descriptor, slice), sliceLength, stability, nativeCompare);
         }
         else
         {
             Key* buffer = workspaces.keys.typed<Key>();
-            for(std::size_t slice = 0u; slice < geometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < geometry.sliceCount; ++slice)
             {
                 auto* base = sliceBase<T_Axis>(descriptor, slice);
                 enqueueGatherStrided(queue, base, geometry.sliceStride, geometry.sliceLength, buffer);
@@ -368,7 +362,7 @@ namespace alpaka::sort::internal::oneapi_device
         using Key = typename T_KeyDesc::element_type;
         using Value = typename T_ValueDesc::element_type;
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
-        auto const count = static_cast<std::ptrdiff_t>(descriptor.keys.count);
+        auto const count = static_cast<ptrdiff_t>(descriptor.keys.count);
 
         if(path == Path::contiguousPointer)
         {
@@ -413,11 +407,11 @@ namespace alpaka::sort::internal::oneapi_device
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
         auto const keyGeometry = sliceGeometry<T_Axis>(descriptor.keys);
         auto const valueGeometry = sliceGeometry<T_Axis>(descriptor.values);
-        auto const sliceLength = static_cast<std::ptrdiff_t>(keyGeometry.sliceLength);
+        auto const sliceLength = static_cast<ptrdiff_t>(keyGeometry.sliceLength);
 
         if(path == Path::sliceLoopContiguous)
         {
-            for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
             {
                 oneapiSortByKeyRange(
                     policy,
@@ -432,7 +426,7 @@ namespace alpaka::sort::internal::oneapi_device
         {
             Key* keyBuffer = workspaces.keys.typed<Key>();
             Value* valueBuffer = workspaces.values.typed<Value>();
-            for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
             {
                 auto* keyBase = sliceBase<T_Axis>(descriptor.keys, slice);
                 auto* valueBase = sliceBase<T_Axis>(descriptor.values, slice);
@@ -468,7 +462,7 @@ namespace alpaka::sort::internal::oneapi_device
         using Key = typename T_KeyDesc::element_type;
         using Index = typename T_IndexDesc::element_type;
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
-        auto const count = static_cast<std::ptrdiff_t>(descriptor.keys.count);
+        auto const count = static_cast<ptrdiff_t>(descriptor.keys.count);
 
         if(path == Path::argsortDirect)
         {
@@ -511,11 +505,11 @@ namespace alpaka::sort::internal::oneapi_device
         using Index = typename T_IndexDesc::element_type;
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
         auto const keyGeometry = sliceGeometry<T_Axis>(descriptor.keys);
-        auto const sliceLength = static_cast<std::ptrdiff_t>(keyGeometry.sliceLength);
+        auto const sliceLength = static_cast<ptrdiff_t>(keyGeometry.sliceLength);
 
         if(path == Path::argsortDirect)
         {
-            for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
             {
                 auto* keyBase = sliceBase<T_Axis>(descriptor.keys, slice);
                 auto* indexBase = sliceBase<T_Axis>(descriptor.indices, slice);
@@ -530,7 +524,7 @@ namespace alpaka::sort::internal::oneapi_device
         {
             Key* keyBuffer = workspaces.keys.typed<Key>();
             Index* permutation = workspaces.permutation.typed<Index>();
-            for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
             {
                 auto* keyBase = sliceBase<T_Axis>(descriptor.keys, slice);
                 auto* indexBase = sliceBase<T_Axis>(descriptor.indices, slice);

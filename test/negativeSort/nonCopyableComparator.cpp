@@ -30,7 +30,7 @@ int main()
 {
     auto device = alpaka::onHost::makeHostDevice();
     auto queue = device.makeQueue();
-    using Vec1 = alpaka::Vec<std::size_t, 1u>;
+    using Vec1 = alpaka::Vec<size_t, 1u>;
 
     std::array<int, 2> keys{2, 1};
     auto keyView1 = alpaka::makeView(device, keys.data(), Vec1{2u});

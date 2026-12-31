@@ -53,7 +53,7 @@ namespace
     static_assert(!alpaka::sort::detail::SortElement<NonTrivialElement>);
     static_assert(alpaka::sort::detail::SortCompare<alpaka::sort::Less, NonTrivialElement>);
     static_assert(alpaka::sort::detail::SortElement<int>);
-    static_assert(alpaka::sort::detail::SortIndex<std::uint32_t>);
+    static_assert(alpaka::sort::detail::SortIndex<uint32_t>);
     static_assert(alpaka::sort::detail::SortIndex<alpaka::sort::DefaultIndex>);
     static_assert(alpaka::sort::detail::SortCompare<HostComparator, int>);
     static_assert(alpaka::sort::detail::SortCompare<alpaka::sort::Less, int>);
@@ -64,7 +64,7 @@ TEST_CASE("sort compile contracts accept valid public calls", "[unit][sort][comp
 {
     auto device = alpaka::onHost::makeHostDevice();
     auto queue = device.makeQueue();
-    using Vec1 = alpaka::Vec<std::size_t, 1u>;
+    using Vec1 = alpaka::Vec<size_t, 1u>;
 
     std::array<int, 4> keys{4, 1, 3, 2};
     auto keyView = alpaka::makeView(device, keys.data(), Vec1{keys.size()});
@@ -92,11 +92,11 @@ TEST_CASE("sort compile contracts accept valid public calls", "[unit][sort][comp
     alpaka::onHost::wait(queue);
     CHECK((keys == std::array<int, 4>{1, 2, 3, 4}));
 
-    std::array<std::uint32_t, 4> indices{};
+    std::array<uint32_t, 4> indices{};
     auto indexView = alpaka::makeView(device, indices.data(), Vec1{indices.size()});
     alpaka::sort::onHost::argsort(queue, alpaka::exec::cpuSerial, keyView, indexView);
     alpaka::onHost::wait(queue);
-    CHECK((indices == std::array<std::uint32_t, 4>{0u, 1u, 2u, 3u}));
+    CHECK((indices == std::array<uint32_t, 4>{0u, 1u, 2u, 3u}));
 
     std::array<alpaka::sort::DefaultIndex, 4> defaultIndices{};
     auto defaultIndexView = alpaka::makeView(device, defaultIndices.data(), Vec1{defaultIndices.size()});

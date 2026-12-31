@@ -53,7 +53,7 @@ namespace alpaka::sort::internal
 
         std::shared_ptr<void> m_owner;
         void* m_ptr = nullptr;
-        std::size_t m_bytes = 0u;
+        size_t m_bytes = 0u;
         std::function<void()> m_keepAlive;
 
         /** Allocate the workspace storage for a queue API.
@@ -65,13 +65,13 @@ namespace alpaka::sort::internal
          * issued.
          */
         template<typename T_Element, typename T_Queue>
-        [[nodiscard]] static auto allocateBuffer(T_Queue const& queue, std::size_t count)
+        [[nodiscard]] static auto allocateBuffer(T_Queue const& queue, size_t count)
         {
             using QueueApi = std::remove_cvref_t<decltype(alpaka::getApi(queue))>;
             if constexpr(std::same_as<QueueApi, alpaka::api::Hip>)
-                return alpaka::onHost::alloc<T_Element>(queue.getDevice(), alpaka::Vec<std::size_t, 1u>{count});
+                return alpaka::onHost::alloc<T_Element>(queue.getDevice(), alpaka::Vec<size_t, 1u>{count});
             else
-                return alpaka::onHost::allocDeferred<T_Element>(queue, alpaka::Vec<std::size_t, 1u>{count});
+                return alpaka::onHost::allocDeferred<T_Element>(queue, alpaka::Vec<size_t, 1u>{count});
         }
 
     public:
@@ -81,16 +81,16 @@ namespace alpaka::sort::internal
         template<typename T_Value, typename T_Queue>
         [[nodiscard]] static Workspace allocate(
             T_Queue const& queue,
-            std::size_t count,
+            size_t count,
             char const* opName,
             char const* purpose)
         {
             using Element = std::remove_const_t<T_Value>;
             if(count == 0u)
                 return Workspace{};
-            if(count > std::numeric_limits<std::size_t>::max() / sizeof(Element))
+            if(count > std::numeric_limits<size_t>::max() / sizeof(Element))
                 fail(opName, std::string{purpose} + " workspace size overflows size_t.");
-            std::size_t const bytes = count * sizeof(Element);
+            size_t const bytes = count * sizeof(Element);
 
             auto buffer = allocateBuffer<Element>(queue, count);
             auto holder = std::make_shared<Holder<decltype(buffer)>>(std::move(buffer));
@@ -139,7 +139,7 @@ namespace alpaka::sort::internal
             return static_cast<T_Value*>(m_ptr);
         }
 
-        [[nodiscard]] std::size_t bytes() const noexcept
+        [[nodiscard]] size_t bytes() const noexcept
         {
             return m_bytes;
         }

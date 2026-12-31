@@ -22,7 +22,7 @@ namespace alpaka::sort::internal
         using value_type = std::remove_const_t<T_Value>;
         using reference = T_Value&;
         using pointer = T_Value*;
-        using difference_type = std::ptrdiff_t;
+        using difference_type = ptrdiff_t;
         using iterator_category = std::random_access_iterator_tag;
         using iterator_concept = std::random_access_iterator_tag;
 
@@ -135,13 +135,13 @@ namespace alpaka::sort::internal
     };
 
     /** Random-access iterator implementing the row-major logical mapping of a descriptor. */
-    template<typename T_Value, std::size_t T_Rank>
+    template<typename T_Value, size_t T_Rank>
     struct LogicalIterator
     {
         using value_type = std::remove_const_t<T_Value>;
         using reference = T_Value&;
         using pointer = T_Value*;
-        using difference_type = std::ptrdiff_t;
+        using difference_type = ptrdiff_t;
         using iterator_category = std::random_access_iterator_tag;
         using iterator_concept = std::random_access_iterator_tag;
 
@@ -150,7 +150,7 @@ namespace alpaka::sort::internal
 
         [[nodiscard]] ALPAKA_FN_HOST_ACC reference operator*() const noexcept
         {
-            return layout.data[layout.offset(static_cast<std::size_t>(pos))];
+            return layout.data[layout.offset(static_cast<size_t>(pos))];
         }
 
         [[nodiscard]] ALPAKA_FN_HOST_ACC reference operator[](difference_type n) const noexcept
@@ -326,7 +326,7 @@ namespace alpaka::sort::internal
         using value_reference = decltype(*std::declval<T_ValueIt const&>());
         using reference = ZipReference<key_reference, value_reference>;
         using value_type = ZipValue<std::remove_const_t<std::iter_value_t<T_KeyIt>>, std::iter_value_t<T_ValueIt>>;
-        using difference_type = std::ptrdiff_t;
+        using difference_type = ptrdiff_t;
         using pointer = void;
         using iterator_category = std::random_access_iterator_tag;
         using iterator_concept = std::random_access_iterator_tag;
@@ -451,7 +451,7 @@ namespace alpaka::sort::internal
 
         using key_value_type = std::iter_value_t<T_KeyIt>;
 
-        ALPAKA_FN_HOST_ACC bool operator()(std::ptrdiff_t a, std::ptrdiff_t b) const
+        ALPAKA_FN_HOST_ACC bool operator()(ptrdiff_t a, ptrdiff_t b) const
         {
             return compare(static_cast<key_value_type const&>(keys[a]), static_cast<key_value_type const&>(keys[b]));
         }

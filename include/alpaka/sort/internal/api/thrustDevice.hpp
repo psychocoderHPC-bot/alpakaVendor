@@ -70,7 +70,7 @@ namespace alpaka::sort::internal::thrust_device
     {
         T_IndexDesc indices;
 
-        ALPAKA_FN_HOST_ACC void operator()(std::size_t slice) const
+        ALPAKA_FN_HOST_ACC void operator()(size_t slice) const
         {
             *sliceBase<T_Axis>(indices, slice) = typename T_IndexDesc::element_type{0};
         }
@@ -102,7 +102,7 @@ namespace alpaka::sort::internal::thrust_device
     inline void thrustSortRange(
         T_Policy const& policy,
         T_Iterator first,
-        std::ptrdiff_t count,
+        ptrdiff_t count,
         Stability stability,
         T_Compare const& compare)
     {
@@ -117,7 +117,7 @@ namespace alpaka::sort::internal::thrust_device
         T_Policy const& policy,
         T_Key* keys,
         T_Value* values,
-        std::ptrdiff_t count,
+        ptrdiff_t count,
         Stability stability,
         T_Compare const& compare)
     {
@@ -137,48 +137,48 @@ namespace alpaka::sort::internal::thrust_device
     inline void gatherLogical(
         T_Policy const& policy,
         T_Descriptor const& descriptor,
-        std::size_t count,
+        size_t count,
         T_Dest* destination)
     {
         auto first = logicalBegin(descriptor);
-        thrust::copy(policy, first, first + static_cast<std::ptrdiff_t>(count), destination);
+        thrust::copy(policy, first, first + static_cast<ptrdiff_t>(count), destination);
     }
 
     template<typename T_Policy, typename T_Source, typename T_Descriptor>
     inline void scatterLogical(
         T_Policy const& policy,
         T_Source const* source,
-        std::size_t count,
+        size_t count,
         T_Descriptor const& descriptor)
     {
         auto first = logicalBegin(descriptor);
-        thrust::copy(policy, source, source + static_cast<std::ptrdiff_t>(count), first);
+        thrust::copy(policy, source, source + static_cast<ptrdiff_t>(count), first);
     }
 
     template<typename T_Policy, typename T_Value, typename T_Dest>
     inline void gatherStrided(
         T_Policy const& policy,
         T_Value* base,
-        std::ptrdiff_t stride,
-        std::size_t count,
+        ptrdiff_t stride,
+        size_t count,
         T_Dest* destination)
     {
         using It = StridedIterator<T_Value>;
         It first{base, stride, 0};
-        thrust::copy(policy, first, first + static_cast<std::ptrdiff_t>(count), destination);
+        thrust::copy(policy, first, first + static_cast<ptrdiff_t>(count), destination);
     }
 
     template<typename T_Policy, typename T_Source, typename T_Value>
     inline void scatterStrided(
         T_Policy const& policy,
         T_Source const* source,
-        std::size_t count,
+        size_t count,
         T_Value* base,
-        std::ptrdiff_t stride)
+        ptrdiff_t stride)
     {
         using It = StridedIterator<T_Value>;
         It first{base, stride, 0};
-        thrust::copy(policy, source, source + static_cast<std::ptrdiff_t>(count), first);
+        thrust::copy(policy, source, source + static_cast<ptrdiff_t>(count), first);
     }
 
     template<typename T_Policy, typename T_Descriptor, typename T_Compare>
@@ -192,7 +192,7 @@ namespace alpaka::sort::internal::thrust_device
     {
         using Key = typename T_Descriptor::element_type;
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
-        auto const count = static_cast<std::ptrdiff_t>(descriptor.count);
+        auto const count = static_cast<ptrdiff_t>(descriptor.count);
 
         if(path == Path::contiguousPointer)
         {
@@ -224,18 +224,18 @@ namespace alpaka::sort::internal::thrust_device
         using Key = typename T_Descriptor::element_type;
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
         auto const geometry = sliceGeometry<T_Axis>(descriptor);
-        auto const sliceLength = static_cast<std::ptrdiff_t>(geometry.sliceLength);
-        auto const sliceStride = static_cast<std::ptrdiff_t>(geometry.sliceStride);
+        auto const sliceLength = static_cast<ptrdiff_t>(geometry.sliceLength);
+        auto const sliceStride = static_cast<ptrdiff_t>(geometry.sliceStride);
 
         if(path == Path::sliceLoopContiguous)
         {
-            for(std::size_t slice = 0u; slice < geometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < geometry.sliceCount; ++slice)
                 thrustSortRange(policy, sliceBase<T_Axis>(descriptor, slice), sliceLength, stability, nativeCompare);
         }
         else if(path == Path::sliceLoopAdapter)
         {
             using KeyIt = StridedIterator<typename T_Descriptor::value_type>;
-            for(std::size_t slice = 0u; slice < geometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < geometry.sliceCount; ++slice)
             {
                 KeyIt first{sliceBase<T_Axis>(descriptor, slice), sliceStride, 0};
                 thrustSortRange(policy, first, sliceLength, stability, nativeCompare);
@@ -244,7 +244,7 @@ namespace alpaka::sort::internal::thrust_device
         else
         {
             Key* buffer = workspaces.keys.typed<Key>();
-            for(std::size_t slice = 0u; slice < geometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < geometry.sliceCount; ++slice)
             {
                 auto* base = sliceBase<T_Axis>(descriptor, slice);
                 gatherStrided(policy, base, sliceStride, geometry.sliceLength, buffer);
@@ -266,7 +266,7 @@ namespace alpaka::sort::internal::thrust_device
         using Key = typename T_KeyDesc::element_type;
         using Value = typename T_ValueDesc::element_type;
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
-        auto const count = static_cast<std::ptrdiff_t>(descriptor.keys.count);
+        auto const count = static_cast<ptrdiff_t>(descriptor.keys.count);
         auto const keyCompare = PairKeyCompare<std::decay_t<decltype(nativeCompare)>>{nativeCompare};
 
         if(path == Path::contiguousPointer)
@@ -312,14 +312,14 @@ namespace alpaka::sort::internal::thrust_device
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
         auto const keyGeometry = sliceGeometry<T_Axis>(descriptor.keys);
         auto const valueGeometry = sliceGeometry<T_Axis>(descriptor.values);
-        auto const sliceLength = static_cast<std::ptrdiff_t>(keyGeometry.sliceLength);
-        auto const keyStride = static_cast<std::ptrdiff_t>(keyGeometry.sliceStride);
-        auto const valueStride = static_cast<std::ptrdiff_t>(valueGeometry.sliceStride);
+        auto const sliceLength = static_cast<ptrdiff_t>(keyGeometry.sliceLength);
+        auto const keyStride = static_cast<ptrdiff_t>(keyGeometry.sliceStride);
+        auto const valueStride = static_cast<ptrdiff_t>(valueGeometry.sliceStride);
         auto const keyCompare = PairKeyCompare<std::decay_t<decltype(nativeCompare)>>{nativeCompare};
 
         if(path == Path::sliceLoopContiguous)
         {
-            for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
             {
                 thrustSortByKeyRange(
                     policy,
@@ -334,7 +334,7 @@ namespace alpaka::sort::internal::thrust_device
         {
             using KeyIt = StridedIterator<typename T_KeyDesc::value_type>;
             using ValueIt = StridedIterator<typename T_ValueDesc::value_type>;
-            for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
             {
                 KeyIt keyIt{sliceBase<T_Axis>(descriptor.keys, slice), keyStride, 0};
                 ValueIt valueIt{sliceBase<T_Axis>(descriptor.values, slice), valueStride, 0};
@@ -346,7 +346,7 @@ namespace alpaka::sort::internal::thrust_device
         {
             Key* keyBuffer = workspaces.keys.typed<Key>();
             Value* valueBuffer = workspaces.values.typed<Value>();
-            for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
             {
                 auto* keyBase = sliceBase<T_Axis>(descriptor.keys, slice);
                 auto* valueBase = sliceBase<T_Axis>(descriptor.values, slice);
@@ -371,7 +371,7 @@ namespace alpaka::sort::internal::thrust_device
         using Key = typename T_KeyDesc::element_type;
         using Index = typename T_IndexDesc::element_type;
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
-        auto const count = static_cast<std::ptrdiff_t>(descriptor.keys.count);
+        auto const count = static_cast<ptrdiff_t>(descriptor.keys.count);
 
         auto sortIndices = [&](auto keyIterator)
         {
@@ -434,13 +434,13 @@ namespace alpaka::sort::internal::thrust_device
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
         auto const keyGeometry = sliceGeometry<T_Axis>(descriptor.keys);
         auto const indexGeometry = sliceGeometry<T_Axis>(descriptor.indices);
-        auto const sliceLength = static_cast<std::ptrdiff_t>(keyGeometry.sliceLength);
-        auto const keyStride = static_cast<std::ptrdiff_t>(keyGeometry.sliceStride);
-        auto const indexStride = static_cast<std::ptrdiff_t>(indexGeometry.sliceStride);
+        auto const sliceLength = static_cast<ptrdiff_t>(keyGeometry.sliceLength);
+        auto const keyStride = static_cast<ptrdiff_t>(keyGeometry.sliceStride);
+        auto const indexStride = static_cast<ptrdiff_t>(indexGeometry.sliceStride);
 
         if(path == Path::argsortDirect)
         {
-            for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
             {
                 auto* keyBase = sliceBase<T_Axis>(descriptor.keys, slice);
                 auto* indexBase = sliceBase<T_Axis>(descriptor.indices, slice);
@@ -453,7 +453,7 @@ namespace alpaka::sort::internal::thrust_device
         }
         else if(path == Path::argsortIndirect)
         {
-            auto processSlice = [&](auto keyIterator, std::size_t slice)
+            auto processSlice = [&](auto keyIterator, size_t slice)
             {
                 using KeyIt = std::decay_t<decltype(keyIterator)>;
                 IndirectCompare<KeyIt, std::decay_t<decltype(nativeCompare)>> indirect{keyIterator, nativeCompare};
@@ -474,13 +474,13 @@ namespace alpaka::sort::internal::thrust_device
 
             if(keyGeometry.sliceStride == 1u)
             {
-                for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
+                for(size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
                     processSlice(sliceBase<T_Axis>(descriptor.keys, slice), slice);
             }
             else
             {
                 using KeyIt = StridedIterator<typename T_KeyDesc::value_type>;
-                for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
+                for(size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
                 {
                     KeyIt first{sliceBase<T_Axis>(descriptor.keys, slice), keyStride, 0};
                     processSlice(first, slice);
@@ -491,7 +491,7 @@ namespace alpaka::sort::internal::thrust_device
         {
             Key* keyBuffer = workspaces.keys.typed<Key>();
             Index* permutation = workspaces.permutation.typed<Index>();
-            for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
+            for(size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
             {
                 auto* keyBase = sliceBase<T_Axis>(descriptor.keys, slice);
                 auto* indexBase = sliceBase<T_Axis>(descriptor.indices, slice);
@@ -511,11 +511,11 @@ namespace alpaka::sort::internal::thrust_device
         if constexpr(T_Scope::isAlong)
         {
             auto const geometry = sliceGeometry<T_Scope::axis>(indices);
-            auto const begin = thrust::counting_iterator<std::size_t>(0u);
+            auto const begin = thrust::counting_iterator<size_t>(0u);
             thrust::for_each(
                 policy,
                 begin,
-                begin + static_cast<std::ptrdiff_t>(geometry.sliceCount),
+                begin + static_cast<ptrdiff_t>(geometry.sliceCount),
                 SliceBaseZeroFunctor<T_IndexDesc, T_Scope::axis>{indices});
         }
         else
