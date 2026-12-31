@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <array>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
 #include <cmath>
 #include <concepts>
 #include <cstddef>
@@ -19,6 +20,8 @@
 #include <limits>
 #include <numeric>
 #include <random>
+#include <stdexcept>
+#include <string>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -401,6 +404,47 @@ namespace alpakaVendor::test::sort
             order.end(),
             [&](std::size_t a, std::size_t b) { return compare(keys[a], keys[b]); });
         return order;
+    }
+
+    /** Diagnostic substring reported when the sorting backend for the given executor is not compiled in. */
+    template<typename T_Exec>
+    char const* missingSortBackendNeedle()
+    {
+        using Exec = std::remove_cvref_t<T_Exec>;
+        if constexpr(std::same_as<Exec, alpaka::exec::CpuOmpBlocks>)
+        {
+#if defined(ALPAKAV_SORT_HOST_OMP_MIXED_CUDA_TU) && ALPAKAV_SORT_HOST_OMP_MIXED_CUDA_TU
+            return "mixed CUDA+OpenMP";
+#else
+            return "alpaka_DEP_OMP=ON and alpakaV_DEP_THRUST=ON";
+#endif
+        }
+        else if constexpr(std::same_as<Exec, alpaka::exec::CpuTbbBlocks>)
+            return "alpaka_DEP_TBB=ON and alpakaV_DEP_THRUST=ON";
+        else if constexpr(std::same_as<Exec, alpaka::exec::GpuCuda>)
+            return "alpaka_DEP_CUDA=ON and alpakaV_DEP_THRUST=ON";
+        else if constexpr(std::same_as<Exec, alpaka::exec::GpuHip>)
+            return "alpaka_DEP_HIP=ON and alpakaV_DEP_ROCTHRUST=ON";
+        else if constexpr(std::same_as<Exec, alpaka::exec::OneApi>)
+            return "alpaka_DEP_ONEAPI=ON and alpakaV_DEP_ONEDPL=ON";
+        else
+            return "alpaka::sort";
+    }
+
+    /** Assert that a sorting call with an unavailable backend throws an actionable diagnostic. */
+    template<typename T_Exec, typename T_Call>
+    void expectSortBackendUnavailable(T_Call&& call)
+    {
+        auto const needle = missingSortBackendNeedle<T_Exec>();
+        try
+        {
+            call();
+            FAIL("expected the unavailable sorting backend to throw std::invalid_argument");
+        }
+        catch(std::invalid_argument const& error)
+        {
+            CHECK_THAT(std::string{error.what()}, Catch::Matchers::ContainsSubstring(needle));
+        }
     }
 
     inline void checkSameBytes(std::vector<std::uint8_t> const& a, std::vector<std::uint8_t> const& b)

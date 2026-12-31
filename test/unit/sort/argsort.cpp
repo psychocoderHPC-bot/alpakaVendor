@@ -591,56 +591,90 @@ TEMPLATE_LIST_TEST_CASE("argsort default and anyExecutor resolution", "[unit][so
 {
     auto deviceExec = getDeviceExecutorOrSkipTest(TestType::makeDict());
     auto device = getDevice(deviceExec);
+    auto exec = getExecutor(deviceExec);
     auto queue = device.makeQueue();
     auto defaultExec = alpaka::onHost::defaultExecutor(queue.getDevice());
-    using TestExec = std::remove_cvref_t<decltype(getExecutor(deviceExec))>;
-    using DefaultExec = std::decay_t<decltype(defaultExec)>;
-    if constexpr(!std::same_as<TestExec, DefaultExec>)
-    {
-        SKIP("The default executor is covered by another TestBackends entry.");
-    }
-    else if constexpr(!isSortBackendEnabledFor(device, defaultExec))
-    {
-        SKIP("The default sorting backend is unavailable; missing-backend cases are covered in validation.cpp.");
-    }
-    else
-    {
-        auto hostDevice = alpaka::onHost::makeHostDevice();
-        using Vec1 = alpaka::Vec<std::size_t, 1u>;
-        std::vector<std::int32_t> const originalKeys{40, 10, 30, 10};
-        std::vector<std::uint32_t> const originalIndices(4u, 0u);
-        auto keyBuffer = allocDeviceCount<std::int32_t>(device, originalKeys.size());
-        auto indexBuffer = allocDeviceCount<std::uint32_t>(device, originalIndices.size());
-        auto keyView = alpaka::makeView(device, keyBuffer.data(), Vec1{originalKeys.size()});
-        auto indexView = alpaka::makeView(device, indexBuffer.data(), Vec1{originalIndices.size()});
+    auto const defaultAvailable = isSortBackendEnabledFor(device, defaultExec);
+    auto const testAvailable = isSortBackendEnabledFor(device, exec);
+    auto hostDevice = alpaka::onHost::makeHostDevice();
+    using Vec1 = alpaka::Vec<std::size_t, 1u>;
+    std::vector<std::int32_t> const originalKeys{40, 10, 30, 10};
+    std::vector<std::uint32_t> const originalIndices(4u, 0u);
+    auto keyBuffer = allocDeviceCount<std::int32_t>(device, originalKeys.size());
+    auto indexBuffer = allocDeviceCount<std::uint32_t>(device, originalIndices.size());
+    auto keyView = alpaka::makeView(device, keyBuffer.data(), Vec1{originalKeys.size()});
+    auto indexView = alpaka::makeView(device, indexBuffer.data(), Vec1{originalIndices.size()});
 
-        auto checkStable = [&]()
+    auto checkCall
+        = [&](auto const& expectationExec, bool available, auto&& call, auto&& verify, auto&& verifyUnchanged)
+    {
+        using ExpectExec = std::remove_cvref_t<decltype(expectationExec)>;
+        if(available)
+        {
+            call();
+            verify();
+        }
+        else
+        {
+            expectSortBackendUnavailable<ExpectExec>(call);
+            alpaka::onHost::wait(queue);
+            verifyUnchanged();
+        }
+    };
+
+    auto checkArgsort = [&](auto const& expectationExec, bool available, auto const& invoke, bool stable)
+    {
+        auto call = [&]()
         {
             uploadToDevice(queue, hostDevice, keyBuffer, originalKeys);
             uploadToDevice(queue, hostDevice, indexBuffer, originalIndices);
-            alpaka::sort::onHost::stableArgsort(queue, keyView, indexView);
+            invoke();
+        };
+        auto verify = [&]()
+        {
+            auto keys = downloadFromDevice<std::int32_t>(queue, hostDevice, keyBuffer, originalKeys.size());
+            auto resultIndices
+                = downloadFromDevice<std::uint32_t>(queue, hostDevice, indexBuffer, originalIndices.size());
+            checkArgsortResult(keys, resultIndices, originalKeys, std::less<std::int32_t>{}, stable);
+        };
+        auto verifyUnchanged = [&]()
+        {
+            CHECK(downloadFromDevice<std::int32_t>(queue, hostDevice, keyBuffer, originalKeys.size()) == originalKeys);
             CHECK(
                 downloadFromDevice<std::uint32_t>(queue, hostDevice, indexBuffer, originalIndices.size())
-                == std::vector<std::uint32_t>{1u, 3u, 2u, 0u});
+                == originalIndices);
         };
-        checkStable();
-        uploadToDevice(queue, hostDevice, keyBuffer, originalKeys);
-        uploadToDevice(queue, hostDevice, indexBuffer, originalIndices);
-        alpaka::sort::onHost::stableArgsort(queue, alpaka::exec::anyExecutor, keyView, indexView);
-        CHECK(
-            downloadFromDevice<std::uint32_t>(queue, hostDevice, indexBuffer, originalIndices.size())
-            == std::vector<std::uint32_t>{1u, 3u, 2u, 0u});
-        uploadToDevice(queue, hostDevice, keyBuffer, originalKeys);
-        uploadToDevice(queue, hostDevice, indexBuffer, originalIndices);
-        alpaka::sort::onHost::argsort(queue, keyView, indexView);
-        CHECK(
-            downloadFromDevice<std::uint32_t>(queue, hostDevice, indexBuffer, originalIndices.size())
-            == std::vector<std::uint32_t>{1u, 3u, 2u, 0u});
-        uploadToDevice(queue, hostDevice, keyBuffer, originalKeys);
-        uploadToDevice(queue, hostDevice, indexBuffer, originalIndices);
-        alpaka::sort::onHost::argsort(queue, alpaka::exec::anyExecutor, keyView, indexView);
-        CHECK(
-            downloadFromDevice<std::uint32_t>(queue, hostDevice, indexBuffer, originalIndices.size())
-            == std::vector<std::uint32_t>{1u, 3u, 2u, 0u});
-    }
+        checkCall(expectationExec, available, call, verify, verifyUnchanged);
+    };
+
+    checkArgsort(
+        defaultExec,
+        defaultAvailable,
+        [&]() { alpaka::sort::onHost::stableArgsort(queue, keyView, indexView); },
+        true);
+    checkArgsort(
+        defaultExec,
+        defaultAvailable,
+        [&]() { alpaka::sort::onHost::stableArgsort(queue, alpaka::exec::anyExecutor, keyView, indexView); },
+        true);
+    checkArgsort(
+        exec,
+        testAvailable,
+        [&]() { alpaka::sort::onHost::stableArgsort(queue, exec, keyView, indexView); },
+        true);
+    checkArgsort(
+        defaultExec,
+        defaultAvailable,
+        [&]() { alpaka::sort::onHost::argsort(queue, keyView, indexView); },
+        false);
+    checkArgsort(
+        defaultExec,
+        defaultAvailable,
+        [&]() { alpaka::sort::onHost::argsort(queue, alpaka::exec::anyExecutor, keyView, indexView); },
+        false);
+    checkArgsort(
+        exec,
+        testAvailable,
+        [&]() { alpaka::sort::onHost::argsort(queue, exec, keyView, indexView); },
+        false);
 }

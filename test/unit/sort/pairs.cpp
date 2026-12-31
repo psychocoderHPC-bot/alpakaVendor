@@ -588,61 +588,114 @@ TEMPLATE_LIST_TEST_CASE("pairs default and anyExecutor resolution", "[unit][sort
 {
     auto deviceExec = getDeviceExecutorOrSkipTest(TestType::makeDict());
     auto device = getDevice(deviceExec);
+    auto exec = getExecutor(deviceExec);
     auto queue = device.makeQueue();
     auto defaultExec = alpaka::onHost::defaultExecutor(queue.getDevice());
-    using TestExec = std::remove_cvref_t<decltype(getExecutor(deviceExec))>;
-    using DefaultExec = std::decay_t<decltype(defaultExec)>;
-    if constexpr(!std::same_as<TestExec, DefaultExec>)
+    auto const defaultAvailable = isSortBackendEnabledFor(device, defaultExec);
+    auto const testAvailable = isSortBackendEnabledFor(device, exec);
+    auto hostDevice = alpaka::onHost::makeHostDevice();
+    using Vec1 = alpaka::Vec<std::size_t, 1u>;
+    std::vector<int> const originalKeys{2, 1, 2, 1};
+    std::vector<int> const originalValues{0, 1, 2, 3};
+    std::vector<int> const expectedKeys{1, 1, 2, 2};
+    std::vector<int> const expectedValues{1, 3, 0, 2};
+    auto keyBuffer = allocDeviceCount<int>(device, originalKeys.size());
+    auto valueBuffer = allocDeviceCount<int>(device, originalValues.size());
+    auto keyView = alpaka::makeView(device, keyBuffer.data(), Vec1{originalKeys.size()});
+    auto valueView = alpaka::makeView(device, valueBuffer.data(), Vec1{originalValues.size()});
+
+    auto checkCall
+        = [&](auto const& expectationExec, bool available, auto&& call, auto&& verify, auto&& verifyUnchanged)
     {
-        SKIP("The default executor is covered by another TestBackends entry.");
-    }
-    else if constexpr(!isSortBackendEnabledFor(device, defaultExec))
+        using ExpectExec = std::remove_cvref_t<decltype(expectationExec)>;
+        if(available)
+        {
+            call();
+            verify();
+        }
+        else
+        {
+            expectSortBackendUnavailable<ExpectExec>(call);
+            alpaka::onHost::wait(queue);
+            verifyUnchanged();
+        }
+    };
+
+    auto checkStablePairs = [&](auto const& expectationExec, bool available, auto const& invoke)
     {
-        SKIP("The default sorting backend is unavailable; missing-backend cases are covered in validation.cpp.");
-    }
-    else
+        auto call = [&]()
+        {
+            uploadToDevice(queue, hostDevice, keyBuffer, originalKeys);
+            uploadToDevice(queue, hostDevice, valueBuffer, originalValues);
+            invoke();
+        };
+        auto verify = [&]()
+        {
+            CHECK(downloadFromDevice<int>(queue, hostDevice, keyBuffer, originalKeys.size()) == expectedKeys);
+            CHECK(downloadFromDevice<int>(queue, hostDevice, valueBuffer, originalValues.size()) == expectedValues);
+        };
+        auto verifyUnchanged = [&]()
+        {
+            CHECK(downloadFromDevice<int>(queue, hostDevice, keyBuffer, originalKeys.size()) == originalKeys);
+            CHECK(downloadFromDevice<int>(queue, hostDevice, valueBuffer, originalValues.size()) == originalValues);
+        };
+        checkCall(expectationExec, available, call, verify, verifyUnchanged);
+    };
+
+    auto checkUnorderedPairs = [&](auto const& expectationExec, bool available, auto const& invoke)
     {
-        auto hostDevice = alpaka::onHost::makeHostDevice();
-        using Vec1 = alpaka::Vec<std::size_t, 1u>;
-        std::vector<int> const originalKeys{2, 1, 2, 1};
-        std::vector<int> const originalValues{0, 1, 2, 3};
-        auto keyBuffer = allocDeviceCount<int>(device, originalKeys.size());
-        auto valueBuffer = allocDeviceCount<int>(device, originalValues.size());
-        auto keyView = alpaka::makeView(device, keyBuffer.data(), Vec1{originalKeys.size()});
-        auto valueView = alpaka::makeView(device, valueBuffer.data(), Vec1{originalValues.size()});
+        auto call = [&]()
+        {
+            uploadToDevice(queue, hostDevice, keyBuffer, originalKeys);
+            uploadToDevice(queue, hostDevice, valueBuffer, originalValues);
+            invoke();
+        };
+        auto verify = [&]()
+        {
+            auto keys = downloadFromDevice<int>(queue, hostDevice, keyBuffer, originalKeys.size());
+            auto values = downloadFromDevice<int>(queue, hostDevice, valueBuffer, originalValues.size());
+            CHECK(keys == expectedKeys);
+            REQUIRE(values.size() == keys.size());
+            std::vector<bool> seen(values.size(), false);
+            for(std::size_t i = 0u; i < values.size(); ++i)
+            {
+                std::size_t const id = static_cast<std::size_t>(values[i]);
+                REQUIRE(id < values.size());
+                CHECK(!seen[id]);
+                seen[id] = true;
+                CHECK(keys[i] == originalKeys[id]);
+            }
+        };
+        auto verifyUnchanged = [&]()
+        {
+            CHECK(downloadFromDevice<int>(queue, hostDevice, keyBuffer, originalKeys.size()) == originalKeys);
+            CHECK(downloadFromDevice<int>(queue, hostDevice, valueBuffer, originalValues.size()) == originalValues);
+        };
+        checkCall(expectationExec, available, call, verify, verifyUnchanged);
+    };
 
-        uploadToDevice(queue, hostDevice, keyBuffer, originalKeys);
-        uploadToDevice(queue, hostDevice, valueBuffer, originalValues);
-        alpaka::sort::onHost::stableSortByKey(queue, keyView, valueView);
-        CHECK(
-            downloadFromDevice<int>(queue, hostDevice, keyBuffer, originalKeys.size())
-            == std::vector<int>{1, 1, 2, 2});
-        CHECK(
-            downloadFromDevice<int>(queue, hostDevice, valueBuffer, originalValues.size())
-            == std::vector<int>{1, 3, 0, 2});
-
-        uploadToDevice(queue, hostDevice, keyBuffer, originalKeys);
-        uploadToDevice(queue, hostDevice, valueBuffer, originalValues);
-        alpaka::sort::onHost::stableSortByKey(queue, alpaka::exec::anyExecutor, keyView, valueView);
-        CHECK(
-            downloadFromDevice<int>(queue, hostDevice, keyBuffer, originalKeys.size())
-            == std::vector<int>{1, 1, 2, 2});
-        CHECK(
-            downloadFromDevice<int>(queue, hostDevice, valueBuffer, originalValues.size())
-            == std::vector<int>{1, 3, 0, 2});
-
-        uploadToDevice(queue, hostDevice, keyBuffer, originalKeys);
-        uploadToDevice(queue, hostDevice, valueBuffer, originalValues);
-        alpaka::sort::onHost::sortByKey(queue, keyView, valueView);
-        CHECK(
-            downloadFromDevice<int>(queue, hostDevice, keyBuffer, originalKeys.size())
-            == std::vector<int>{1, 1, 2, 2});
-
-        uploadToDevice(queue, hostDevice, keyBuffer, originalKeys);
-        uploadToDevice(queue, hostDevice, valueBuffer, originalValues);
-        alpaka::sort::onHost::sortByKey(queue, alpaka::exec::anyExecutor, keyView, valueView);
-        CHECK(
-            downloadFromDevice<int>(queue, hostDevice, keyBuffer, originalKeys.size())
-            == std::vector<int>{1, 1, 2, 2});
-    }
+    checkStablePairs(
+        defaultExec,
+        defaultAvailable,
+        [&]() { alpaka::sort::onHost::stableSortByKey(queue, keyView, valueView); });
+    checkStablePairs(
+        defaultExec,
+        defaultAvailable,
+        [&]() { alpaka::sort::onHost::stableSortByKey(queue, alpaka::exec::anyExecutor, keyView, valueView); });
+    checkStablePairs(
+        exec,
+        testAvailable,
+        [&]() { alpaka::sort::onHost::stableSortByKey(queue, exec, keyView, valueView); });
+    checkUnorderedPairs(
+        defaultExec,
+        defaultAvailable,
+        [&]() { alpaka::sort::onHost::sortByKey(queue, keyView, valueView); });
+    checkUnorderedPairs(
+        defaultExec,
+        defaultAvailable,
+        [&]() { alpaka::sort::onHost::sortByKey(queue, alpaka::exec::anyExecutor, keyView, valueView); });
+    checkUnorderedPairs(
+        exec,
+        testAvailable,
+        [&]() { alpaka::sort::onHost::sortByKey(queue, exec, keyView, valueView); });
 }
