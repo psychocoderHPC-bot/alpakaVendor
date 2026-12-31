@@ -293,7 +293,15 @@ namespace alpakaVendor::test::sort
         {
             auto nativeHandle = device.getNativeHandle();
             auto const& syclDevice = std::get<0>(nativeHandle);
-            return syclDevice.has(sycl::aspect::fp64);
+            if(syclDevice.has(sycl::aspect::fp64))
+                return true;
+            WARN(
+                "Skipping double-precision (fp64) sort cases: OneApi device "
+                << alpaka::onHost::getName(device)
+                << " does not support double precision (fp64). For Intel Arc GPUs, enable fp64 emulation with "
+                   "`IGC_EnableDPEmulation=1 OverrideDefaultFP64Settings=1` (compile device code with `-O0` to "
+                   "avoid an IGC double comparison miscompile).");
+            return false;
         }
         else
         {
