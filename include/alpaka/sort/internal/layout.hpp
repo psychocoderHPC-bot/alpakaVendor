@@ -207,7 +207,7 @@ namespace alpaka::sort::internal
         std::array<size_t, rank> extents{};
         std::array<size_t, rank> strides{};
 
-        // V2a: extent extraction.
+        // Extent extraction.
         for(size_t axis = 0u; axis < rank; ++axis)
         {
             auto const extent = extentsVec[axis];
@@ -224,7 +224,7 @@ namespace alpaka::sort::internal
             extents[axis] = static_cast<size_t>(extent64);
         }
 
-        // V2b: negative pitches.
+        // Reject negative pitches.
         for(size_t axis = 0u; axis < rank; ++axis)
         {
             auto const pitch = pitchesVec[axis];
@@ -238,7 +238,7 @@ namespace alpaka::sort::internal
             }
         }
 
-        // V2c: pitch divisibility. Singleton and zero-extent axes are canonicalized to zero stride below, so their
+        // Pitch divisibility. Singleton and zero-extent axes are canonicalized to zero stride below, so their
         // pitch carries no element alignment requirement.
         for(size_t axis = 0u; axis < rank; ++axis)
         {
@@ -253,7 +253,7 @@ namespace alpaka::sort::internal
                         + " bytes) is not a multiple of the element size (" + toText(sizeof(Element)) + " bytes).");
         }
 
-        // V2d: zero/broadcast strides and stride canonicalization.
+        // Zero and broadcast strides and stride canonicalization.
         for(size_t axis = 0u; axis < rank; ++axis)
         {
             auto const pitch = pitchesVec[axis];
@@ -285,7 +285,7 @@ namespace alpaka::sort::internal
             }
         }
 
-        // V2e: checked element count.
+        // Checked element count.
         uint64_t count64 = 1u;
         for(size_t axis = 0u; axis < rank; ++axis)
         {
@@ -296,7 +296,7 @@ namespace alpaka::sort::internal
             fail(opName, operand + " total element count overflows size_t.");
         size_t const count = static_cast<size_t>(count64);
 
-        // V2f: non-overlap / row-major layout (only meaningful for non-empty descriptors).
+        // Non-overlap and row-major layout check (only meaningful for non-empty descriptors).
         uint64_t fasterSpan = 0u;
         if(count > 0u)
         {
@@ -319,7 +319,7 @@ namespace alpaka::sort::internal
             }
         }
 
-        // V2g: null/alignment, count range and byte span.
+        // Null and alignment checks, count range and byte span.
         uintptr_t const beginAddress = reinterpret_cast<uintptr_t>(rawPointer);
         uintptr_t endAddress = beginAddress;
         if(count > 0u)

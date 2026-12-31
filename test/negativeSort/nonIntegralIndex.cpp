@@ -4,15 +4,14 @@
  */
 
 // Negative compile-time contract: argsortAll rejects a non-integral index element type.
-// Only compiled with ALPAKAV_SORT_TEST_NEGATIVE by the WILL_FAIL CTest target.
+// Compiled by the WILL_FAIL CTest negative target.
 
 #include <alpaka/alpaka.hpp>
-#include <alpaka/sort.hpp>
 
 #include <array>
 #include <cstddef>
 
-#if defined(ALPAKAV_SORT_TEST_NEGATIVE)
+#include "alpaka/sort.hpp"
 
 int main()
 {
@@ -27,5 +26,3 @@ int main()
     alpaka::sort::onHost::argsortAll(queue, alpaka::exec::cpuSerial, keyView1, nonIntegralView);
     return 0;
 }
-
-#endif

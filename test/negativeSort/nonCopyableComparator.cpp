@@ -4,13 +4,14 @@
  */
 
 // Negative compile-time contract: sortAll rejects a comparator that is not copyable.
-// Only compiled with ALPAKAV_SORT_TEST_NEGATIVE by the WILL_FAIL CTest target.
+// Compiled by the WILL_FAIL CTest negative target.
 
 #include <alpaka/alpaka.hpp>
-#include <alpaka/sort.hpp>
 
 #include <array>
 #include <cstddef>
+
+#include "alpaka/sort.hpp"
 
 struct NonCopyableComparator
 {
@@ -24,8 +25,6 @@ struct NonCopyableComparator
     }
 };
 
-#if defined(ALPAKAV_SORT_TEST_NEGATIVE)
-
 int main()
 {
     auto device = alpaka::onHost::makeHostDevice();
@@ -37,5 +36,3 @@ int main()
     alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, keyView1, NonCopyableComparator{});
     return 0;
 }
-
-#endif

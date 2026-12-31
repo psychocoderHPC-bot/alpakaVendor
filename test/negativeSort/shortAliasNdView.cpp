@@ -4,15 +4,14 @@
  */
 
 // Negative compile-time contract: the 1D short alias sort rejects a multidimensional view.
-// Only compiled with ALPAKAV_SORT_TEST_NEGATIVE by the WILL_FAIL CTest target.
+// Compiled by the WILL_FAIL CTest negative target.
 
 #include <alpaka/alpaka.hpp>
-#include <alpaka/sort.hpp>
 
 #include <array>
 #include <cstddef>
 
-#if defined(ALPAKAV_SORT_TEST_NEGATIVE)
+#include "alpaka/sort.hpp"
 
 int main()
 {
@@ -25,5 +24,3 @@ int main()
     alpaka::sort::onHost::sort(queue, alpaka::exec::cpuSerial, view2);
     return 0;
 }
-
-#endif

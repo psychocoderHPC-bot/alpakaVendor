@@ -153,7 +153,7 @@ references.
 Operations enqueued on the same alpaka queue are ordered. A typical sequence enqueues a fill or memcpy, the sort
 call, a consumer copy or kernel, and one ``alpaka::onHost::wait(queue)``. Do not read the result buffer before the
 wait on a nonblocking queue. CUDA and HIP use the queue's native stream. The oneAPI backend relies on alpaka's
-in-order queue semantics and does not accept queue configurations that alpaka does not support.
+in-order queue semantics; out-of-order queues are not supported.
 
 On OneApi, the gather, scatter and index initialization kernels are regular alpaka kernels launched on the alpaka
 queue. The only vendor interop is the oneDPL device policy built from the alpaka queue's native handle. OneDPL
@@ -170,6 +170,10 @@ Known limitations
   Build CUDA and HIP in separate configurations.
 - Paired-operand overlap validation compares bounding byte intervals. Disjoint interleaved key/value or key/index
   views, for example elements alternating between two arrays, are conservatively rejected.
+- Double-precision (``double``) sorting requires device fp64 support; on SYCL this is ``sycl::aspect::fp64``. Intel
+  Arc GPUs need fp64 emulation via the environment variables ``IGC_EnableDPEmulation=1 OverrideDefaultFP64Settings=1``
+  (or ``NEO_FP64_EMULATION=1``). With IGC 2.43.9, emulated double comparisons can be miscompiled unless device code
+  is built at ``-O0``.
 
 Example
 -------

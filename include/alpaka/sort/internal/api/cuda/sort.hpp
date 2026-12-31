@@ -23,10 +23,6 @@ namespace alpaka::sort::internal
     {
         static constexpr bool supportsCustomIterators = true;
         static constexpr bool supportsZipIterators = true;
-        static constexpr bool supportsDeviceAccessibleZip = true;
-        static constexpr bool supportsArgsortPermutationIterator = true;
-        static constexpr bool supportsStableSort = true;
-        static constexpr Fp64Support fp64Support = Fp64Support::always;
     };
 } // namespace alpaka::sort::internal
 

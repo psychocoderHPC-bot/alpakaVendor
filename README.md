@@ -18,9 +18,10 @@ Write once, run on any hardware — CPU, NVIDIA GPU, AMD GPU, or Intel GPU.
 | **Sorting** | Available | Whole-view and axis-slice sort, key/value sort, argsort, stable variants, and a NaN-last tutorial comparator |
 | **Parallel Primitives** | Planned | Elementwise transforms, scans, reductions, and related building blocks |
 
-- **Portable**: Single codebase targeting CPU (FFTW/OpenBLAS), NVIDIA GPU (cuFFT/cuBLAS), AMD GPU (rocFFT/rocBLAS), and Intel GPU (oneMKL DFT/BLAS) through alpaka's backend abstraction.
+- **Portable**: Single codebase targeting CPU (FFTW/OpenBLAS, standard library and Thrust sorting), NVIDIA GPU (cuFFT/cuBLAS, Thrust), AMD GPU (rocFFT/rocBLAS, rocThrust), and Intel GPU (oneMKL DFT/BLAS, oneDPL) through alpaka's backend abstraction.
 - **Type-safe**: Strong typing for real and complex value types with compile-time dimension selection (1D, 2D, 3D).
 - **BLAS abstractions**: Portable BLAS operations for host and accelerator backends using alpaka queues and views.
+- **Sorting abstractions**: Portable sort, stable sort, key/value sort and argsort for whole views or axis slices on host and accelerator backends, with default and custom comparators.
 - **RAII-based**: Plans are RAII objects that own backend handles and clean up automatically.
 - **Batched transforms**: Efficient batched FFT operations with configurable strides and distances.
 - **In-place real transforms**: Safe in-place R2C/C2R transforms with automatic padding management and real/complex view conversion via `SharedBufferFFT`.

@@ -4,7 +4,6 @@
  */
 
 #include <alpaka/alpaka.hpp>
-#include <alpaka/sort.hpp>
 
 #include <array>
 #include <catch2/catch_test_macros.hpp>
@@ -12,6 +11,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
+
+#include "alpaka/sort.hpp"
 
 namespace
 {

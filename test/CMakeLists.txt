@@ -264,13 +264,13 @@ endfunction()
 # Negative compile-time contracts for the sorting API (rank and shape mismatches, const output and index views,
 # non-integral or bool indices, non-trivially-copyable elements, non-copyable or non-invocable comparators,
 # unsupported executor/API combinations and 1D short aliases on multidimensional views). Each contract lives in
-# its own negativeSort/<case>.cpp source containing only the offending call, guarded by ALPAKAV_SORT_TEST_NEGATIVE.
+# its own negativeSort/<case>.cpp source containing only the offending call.
 # Every case gets one EXCLUDE_FROM_ALL target and one WILL_FAIL CTest entry, so each contract is independently
-# proven to fail to compile and a single regression cannot be hidden by another failing case. The guarded sources
+# proven to fail to compile and a single regression cannot be hidden by another failing case. The negative sources
 # live outside the unit/ and integr/ globs and are never collected as regular tests. The valid public calls are
 # compiled normally by unit/sort/compileContracts.cpp, so an unrelated compile failure cannot silently satisfy the
 # negative targets.
-function(alpakaV_add_sort_negative_contract_checks)
+function(alpakaV_add_sort_negative_checks)
     set(contract_cases
         constOutputView
         constValueView
@@ -287,7 +287,7 @@ function(alpakaV_add_sort_negative_contract_checks)
         shortAliasNdView
     )
     foreach(contract_case ${contract_cases})
-        set(test_target_name "unit_test_sort_negative_${contract_case}")
+        set(test_target_name "unit_test_sort_${contract_case}_neg")
         add_executable(
             ${test_target_name}
             EXCLUDE_FROM_ALL
@@ -298,14 +298,13 @@ function(alpakaV_add_sort_negative_contract_checks)
             ${test_target_name}
             PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit ${CMAKE_CURRENT_SOURCE_DIR}/include
         )
-        target_compile_definitions(${test_target_name} PRIVATE ALPAKAV_SORT_TEST_NEGATIVE)
         alpakav_apply_device_definitions(${test_target_name})
         alpaka_finalize(${test_target_name})
         add_test(
-            NAME "sort_negative_compile_${contract_case}"
+            NAME "sort_${contract_case}_negative_compile"
             COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target ${test_target_name} --config $<CONFIG>
         )
-        set_tests_properties("sort_negative_compile_${contract_case}" PROPERTIES WILL_FAIL TRUE)
+        set_tests_properties("sort_${contract_case}_negative_compile" PROPERTIES WILL_FAIL TRUE)
     endforeach()
 endfunction()
 
@@ -315,5 +314,5 @@ if(alpakaV_TESTS)
     alpakav_add_negative_const_output_check()
     alpakav_add_blas_descriptor_narrowing_guard()
     alpakav_add_blas_descriptor_narrowing_negative_fixtures()
-    alpakav_add_sort_negative_contract_checks()
+    alpakav_add_sort_negative_checks()
 endif()

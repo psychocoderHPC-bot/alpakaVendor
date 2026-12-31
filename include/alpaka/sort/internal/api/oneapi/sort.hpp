@@ -18,24 +18,6 @@
 
 namespace alpaka::sort::internal
 {
-    /** Backend tag for the oneDPL device backend. */
-    struct OneDplBackendTag
-    {
-    };
-
-    template<>
-    struct BackendTraits<OneDplBackendTag>
-    {
-        // Without the ADL friend is_onedpl_indirectly_device_accessible, oneDPL silently corrupts data or crashes
-        // on custom iterators, so custom iterators are disabled in v1 and automatic path selection packs.
-        static constexpr bool supportsCustomIterators = false;
-        static constexpr bool supportsZipIterators = false;
-        static constexpr bool supportsDeviceAccessibleZip = true;
-        static constexpr bool supportsArgsortPermutationIterator = true;
-        static constexpr bool supportsStableSort = true;
-        static constexpr Fp64Support fp64Support = Fp64Support::deviceQuery;
-    };
-
     struct OneDplWorkspaces
     {
         Workspace keys;
@@ -546,6 +528,10 @@ namespace alpaka::sort::internal::oneapi_device
 
 namespace alpaka::sort::internal
 {
+    // Without the ADL friend is_onedpl_indirectly_device_accessible, oneDPL silently corrupts data or crashes on
+    // custom iterators. This backend therefore never passes view adapters to oneDPL and packs non-contiguous
+    // operands instead.
+
     template<typename T_DeviceKind, typename T_Queue, typename T_Descriptor, typename T_Scope, typename T_Compare>
     void oneapiDispatchSort(
         T_Queue&& queue,
@@ -554,7 +540,6 @@ namespace alpaka::sort::internal
         Stability stability,
         ComparatorWrapper<T_Compare> compare)
     {
-        using Traits = BackendTraits<OneDplBackendTag>;
         Path path{};
         if constexpr(T_Scope::isAlong)
         {
@@ -563,8 +548,6 @@ namespace alpaka::sort::internal
                 return;
             if(geometry.sliceContiguous)
                 path = Path::sliceLoopContiguous;
-            else if constexpr(Traits::supportsCustomIterators)
-                path = Path::sliceLoopAdapter;
             else
                 path = Path::sliceLoopPacked;
         }
@@ -574,8 +557,6 @@ namespace alpaka::sort::internal
                 return;
             if(descriptor.contiguous)
                 path = Path::contiguousPointer;
-            else if constexpr(Traits::supportsCustomIterators)
-                path = Path::adapter;
             else
                 path = Path::packed;
         }
@@ -627,7 +608,6 @@ namespace alpaka::sort::internal
         Stability stability,
         ComparatorWrapper<T_Compare> compare)
     {
-        using Traits = BackendTraits<OneDplBackendTag>;
         Path path{};
         if constexpr(T_Scope::isAlong)
         {
@@ -637,8 +617,6 @@ namespace alpaka::sort::internal
             auto const valueGeometry = sliceGeometry<T_Scope::axis>(descriptor.values);
             if(keyGeometry.sliceStride == 1u && valueGeometry.sliceStride == 1u)
                 path = Path::sliceLoopContiguous;
-            else if constexpr(Traits::supportsZipIterators)
-                path = Path::sliceLoopAdapter;
             else
                 path = Path::sliceLoopPacked;
         }
@@ -648,8 +626,6 @@ namespace alpaka::sort::internal
                 return;
             if(descriptor.keys.contiguous && descriptor.values.contiguous)
                 path = Path::contiguousPointer;
-            else if constexpr(Traits::supportsZipIterators)
-                path = Path::adapter;
             else
                 path = Path::packed;
         }
@@ -712,7 +688,6 @@ namespace alpaka::sort::internal
         Stability stability,
         ComparatorWrapper<T_Compare> compare)
     {
-        using Traits = BackendTraits<OneDplBackendTag>;
         Path path{};
         if constexpr(T_Scope::isAlong)
         {
@@ -728,8 +703,6 @@ namespace alpaka::sort::internal
             auto const indexGeometry = sliceGeometry<T_Scope::axis>(descriptor.indices);
             if(keyGeometry.sliceStride == 1u && indexGeometry.sliceStride == 1u)
                 path = Path::argsortDirect;
-            else if constexpr(Traits::supportsCustomIterators)
-                path = Path::argsortIndirect;
             else
                 path = Path::argsortPacked;
         }
@@ -745,8 +718,6 @@ namespace alpaka::sort::internal
             }
             if(descriptor.keys.contiguous && descriptor.indices.contiguous)
                 path = Path::argsortDirect;
-            else if constexpr(Traits::supportsCustomIterators)
-                path = Path::argsortIndirect;
             else
                 path = Path::argsortPacked;
         }
@@ -756,25 +727,7 @@ namespace alpaka::sort::internal
         using Index = typename T_IndexDesc::element_type;
         char const* const opName = stability == Stability::stable ? "stableArgsort" : "argsort";
         OneDplWorkspaces workspaces{};
-        if(path == Path::argsortIndirect)
-        {
-            if constexpr(T_Scope::isAlong)
-            {
-                auto const indexGeometry = sliceGeometry<T_Scope::axis>(descriptor.indices);
-                if(indexGeometry.sliceStride != 1u)
-                    workspaces.permutation = Workspace::allocate<Index>(
-                        queue,
-                        sliceGeometry<T_Scope::axis>(descriptor.keys).sliceLength,
-                        opName,
-                        "argsort permutation");
-            }
-            else if(!descriptor.indices.contiguous)
-            {
-                workspaces.permutation
-                    = Workspace::allocate<Index>(queue, descriptor.keys.count, opName, "argsort permutation");
-            }
-        }
-        else if(path == Path::argsortPacked)
+        if(path == Path::argsortPacked)
         {
             if constexpr(T_Scope::isAlong)
             {

@@ -29,8 +29,7 @@ namespace alpaka::sort::internal
         sliceLoopPacked,
         argsortDirect,
         argsortIndirect,
-        argsortPacked,
-        trivialIndexZero
+        argsortPacked
     };
 
     /** Whether the operation must preserve the relative order of equivalent keys. */
@@ -47,24 +46,11 @@ namespace alpaka::sort::internal
         writable
     };
 
-    /** Classification of a user comparator for backend-native translation. */
-    enum class ComparatorKind : uint8_t
-    {
-        less,
-        greater,
-        custom
-    };
-
     /** Comparator stored by value and forwarded into the queued sorting task. */
     template<typename T_Compare>
     struct ComparatorWrapper
     {
         T_Compare compare;
-
-        static constexpr ComparatorKind kind
-            = std::same_as<std::remove_cv_t<T_Compare>, alpaka::sort::Less>      ? ComparatorKind::less
-              : std::same_as<std::remove_cv_t<T_Compare>, alpaka::sort::Greater> ? ComparatorKind::greater
-                                                                                 : ComparatorKind::custom;
 
         ALPAKA_FN_HOST_ACC constexpr bool operator()(auto const& a, auto const& b) const
         {
@@ -96,18 +82,11 @@ namespace alpaka::sort::internal
         }
     };
 
-    /** Device fp64 capability reporting class for a sorting backend. */
-    enum class Fp64Support : uint8_t
-    {
-        always,
-        deviceQuery,
-        never
-    };
-
     /** Backend capability traits; specialized per backend tag in the backend header that implements it.
      *
-     * New vendor backends declare their own tag type and a ``BackendTraits<Tag>`` specialization with the exact
-     * member set below without modifying the serial backend or the shared validation layer.
+     * New vendor backends declare their own tag type and a ``BackendTraits<Tag>`` specialization with the
+     * ``supportsCustomIterators`` and ``supportsZipIterators`` members without modifying the serial backend or the
+     * shared validation layer.
      */
     template<typename T_BackendTag>
     struct BackendTraits;

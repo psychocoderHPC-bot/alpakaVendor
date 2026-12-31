@@ -175,16 +175,20 @@ jobs:
 
       - name: Install oneMKL
         if: matrix.config.compiler == 'icpx'
-        run: |
-          apt-get install -y intel-oneapi-mkl-devel intel-oneapi-libdpstd-devel
+        run: apt-get install -y intel-oneapi-mkl-devel
 
-      - name: Install Thrust and TBB
+      - name: Install oneDPL
+        if: matrix.config.compiler == 'icpx'
+        run: apt-get install -y intel-oneapi-libdpstd-devel
+
+      - name: Install Thrust
         if: matrix.config.cuda == 'no' && matrix.config.hip == 'no' && matrix.config.compiler != 'icpx'
-        run: |
-          apt-get install -y libthrust-dev
-          if [ "${{ matrix.config.compiler }}" = "gcc" ] && [ "${{ matrix.config.version }}" = "14" ]; then
-            apt-get install -y libtbb-dev
-          fi
+        run: apt-get install -y libthrust-dev
+
+      - name: Install TBB
+        # GCC 14 enables TBB instead of OpenMP in the Configure CMake step.
+        if: matrix.config.compiler == 'gcc' && matrix.config.version == '14'
+        run: apt-get install -y libtbb-dev
 
       - name: Install GCC
         if: matrix.config.compiler == 'gcc'
@@ -289,6 +293,7 @@ jobs:
           # Build CMake flags
           CMAKE_FLAGS="${alpaka_cmake_flags}"
           if [ "${{ matrix.config.compiler }}" = "gcc" ] && [ "${{ matrix.config.version }}" = "14" ]; then
+            # GCC 14 uses TBB instead of OpenMP; keep in sync with the Install TBB step.
             CMAKE_FLAGS="${CMAKE_FLAGS} -Dalpaka_DEP_OMP=OFF -Dalpaka_DEP_TBB=ON"
           else
             CMAKE_FLAGS="${CMAKE_FLAGS} -Dalpaka_DEP_OMP=ON"

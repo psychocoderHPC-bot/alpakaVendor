@@ -6,14 +6,15 @@
 // Negative compile-time contract: sortAll rejects a non-trivially-copyable element type.
 // The element provides a valid operator< so the default Less comparator satisfies SortCompare and the
 // internal::SortElement static_assert in runSortAll is the only rejection reason.
-// Only compiled with ALPAKAV_SORT_TEST_NEGATIVE by the WILL_FAIL CTest target.
+// Compiled by the WILL_FAIL CTest negative target.
 
 #include <alpaka/alpaka.hpp>
-#include <alpaka/sort.hpp>
 
 #include <array>
 #include <cstddef>
 #include <type_traits>
+
+#include "alpaka/sort.hpp"
 
 struct NonTrivialElement
 {
@@ -41,8 +42,6 @@ struct NonTrivialElement
     }
 };
 
-#if defined(ALPAKAV_SORT_TEST_NEGATIVE)
-
 int main()
 {
     auto device = alpaka::onHost::makeHostDevice();
@@ -54,5 +53,3 @@ int main()
     alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, nonTrivialView);
     return 0;
 }
-
-#endif

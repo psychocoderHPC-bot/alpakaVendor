@@ -63,10 +63,6 @@ namespace alpaka::sort
 
 namespace alpaka::sort::internal
 {
-    /** Any alpaka mdspan-like view usable as a sorting operand. */
-    template<typename T>
-    concept SortView = alpaka::concepts::IMdSpan<std::remove_cvref_t<T>>;
-
     /** Element type of a view, preserving cv-qualifiers. */
     template<typename T_View>
     using Value_t = alpaka::GetValueType_t<std::remove_cvref_t<T_View>>;
@@ -93,10 +89,6 @@ namespace alpaka::sort::internal
     concept SortCompare = std::copy_constructible<std::remove_cvref_t<T>>
                           && std::invocable<std::remove_cvref_t<T> const&, T_Key const&, T_Key const&>;
 
-    /** View whose element type can be ordered by the default ``Less`` comparator. */
-    template<typename T_View>
-    concept SortViewWithLess = SortView<T_View> && SortCompare<Less, Element_t<T_View>>;
-
     /** Compile-time axis index carried by an ``alpaka::sort::Axis`` tag. */
     template<typename T>
     struct AxisIndex;
@@ -113,8 +105,25 @@ namespace alpaka::sort::internal
 
     template<unsigned T_Axis>
     inline constexpr bool isSortAxis_v<alpaka::sort::Axis<T_Axis>> = true;
+} // namespace alpaka::sort::internal
+
+namespace alpaka::sort::concepts
+{
+    /** Any alpaka mdspan-like view usable as a sorting operand. */
+    template<typename T>
+    concept SortView = alpaka::concepts::IMdSpan<std::remove_cvref_t<T>>;
+
+    /** View whose element type can be ordered by the default ``Less`` comparator.
+     *
+     * This named concept splits the comparator-free overload constraint from the trailing ``requires SortCompare``
+     * used by the comparator-taking overloads. GCC 12 crashes in iterative_hash_template_arg when an abbreviated
+     * function template hashes a trailing requires-clause using decltype of a deduced parameter (commit 806411ae);
+     * applying the named concept as a constrained placeholder avoids that ICE.
+     */
+    template<typename T_View>
+    concept SortViewWithLess = SortView<T_View> && internal::SortCompare<Less, internal::Element_t<T_View>>;
 
     /** Axis selector tag accepted by the along-axis sorting entry points. */
     template<typename T>
-    concept SortAxis = isSortAxis_v<std::remove_cvref_t<T>>;
-} // namespace alpaka::sort::internal
+    concept SortAxis = internal::isSortAxis_v<std::remove_cvref_t<T>>;
+} // namespace alpaka::sort::concepts

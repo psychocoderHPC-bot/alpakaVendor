@@ -4,13 +4,14 @@
  */
 
 // Negative compile-time contract: sortAll rejects a comparator that is not invocable with the element type.
-// Only compiled with ALPAKAV_SORT_TEST_NEGATIVE by the WILL_FAIL CTest target.
+// Compiled by the WILL_FAIL CTest negative target.
 
 #include <alpaka/alpaka.hpp>
-#include <alpaka/sort.hpp>
 
 #include <array>
 #include <cstddef>
+
+#include "alpaka/sort.hpp"
 
 struct NonInvocableComparator
 {
@@ -19,8 +20,6 @@ struct NonInvocableComparator
         return false;
     }
 };
-
-#if defined(ALPAKAV_SORT_TEST_NEGATIVE)
 
 int main()
 {
@@ -33,5 +32,3 @@ int main()
     alpaka::sort::onHost::sortAll(queue, alpaka::exec::cpuSerial, keyView1, NonInvocableComparator{});
     return 0;
 }
-
-#endif

@@ -8,7 +8,7 @@ cmake_minimum_required(VERSION 3.25.2)
 project(
     alpakaVendor
     VERSION 0.1.0
-    DESCRIPTION "Header-only vendor FFT and BLAS abstractions on top of alpaka."
+    DESCRIPTION "Header-only vendor FFT, BLAS and sorting abstractions on top of alpaka."
     HOMEPAGE_URL "https://github.com/alpaka-group/alpakaVendor"
     LANGUAGES CXX
 )
@@ -97,16 +97,6 @@ if(alpakaV_DEP_ONEMKL)
     endif()
 endif()
 
-add_library(alpakaVendor INTERFACE)
-add_library(alpakaVendor::alpakaVendor ALIAS alpakaVendor)
-
-target_compile_features(alpakaVendor INTERFACE cxx_std_20)
-target_include_directories(
-    alpakaVendor
-    INTERFACE $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
-)
-target_link_libraries(alpakaVendor INTERFACE $<BUILD_INTERFACE:alpaka::alpaka>)
-
 set(_alpakaV_sort_thrust_omp 0)
 set(_alpakaV_sort_thrust_tbb 0)
 set(_alpakaV_sort_thrust_cuda 0)
@@ -123,7 +113,6 @@ if(alpakaV_DEP_THRUST)
                 find_package(OpenMP QUIET COMPONENTS CXX)
                 if(OpenMP_CXX_FOUND)
                     thrust_create_target(AlpakaVSortThrust HOST OMP DEVICE CUDA)
-                    target_link_libraries(alpakaVendor INTERFACE AlpakaVSortThrust OpenMP::OpenMP_CXX)
                     set(_alpakaV_sort_thrust_omp 1)
                 endif()
             endif()
@@ -131,27 +120,39 @@ if(alpakaV_DEP_THRUST)
             find_package(TBB QUIET CONFIG)
             if(TBB_FOUND)
                 thrust_create_target(AlpakaVSortThrust HOST TBB DEVICE TBB)
-                target_link_libraries(alpakaVendor INTERFACE AlpakaVSortThrust TBB::tbb)
                 set(_alpakaV_sort_thrust_tbb 1)
             endif()
         elseif(alpaka_DEP_OMP)
             find_package(OpenMP QUIET COMPONENTS CXX)
             if(OpenMP_CXX_FOUND)
                 thrust_create_target(AlpakaVSortThrust HOST OMP DEVICE OMP)
-                target_link_libraries(alpakaVendor INTERFACE AlpakaVSortThrust OpenMP::OpenMP_CXX)
                 set(_alpakaV_sort_thrust_omp 1)
             endif()
         endif()
     endif()
 endif()
 if(alpakaV_DEP_ROCTHRUST)
-    find_package(rocthrust REQUIRED CONFIG)
-    target_link_libraries(alpakaVendor INTERFACE roc::rocthrust)
+    find_package(
+        rocthrust
+        REQUIRED
+        CONFIG
+        HINTS "$ENV{ROCM_PATH}" /opt/rocm /opt/rocm-6.3.4
+        PATH_SUFFIXES lib/cmake/rocthrust
+    )
 endif()
 if(alpakaV_DEP_ONEDPL)
     find_package(oneDPL REQUIRED CONFIG)
-    target_link_libraries(alpakaVendor INTERFACE oneDPL)
 endif()
+
+add_library(alpakaVendor INTERFACE)
+add_library(alpakaVendor::alpakaVendor ALIAS alpakaVendor)
+
+target_compile_features(alpakaVendor INTERFACE cxx_std_20)
+target_include_directories(
+    alpakaVendor
+    INTERFACE $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+)
+target_link_libraries(alpakaVendor INTERFACE $<BUILD_INTERFACE:alpaka::alpaka>)
 
 target_compile_definitions(
     alpakaVendor
@@ -193,6 +194,18 @@ if(alpakaV_DEP_ONEMKL)
     if(TARGET MKL::MKL_SYCL)
         target_link_libraries(alpakaVendor INTERFACE MKL::MKL_SYCL)
     endif()
+endif()
+if(_alpakaV_sort_thrust_omp)
+    target_link_libraries(alpakaVendor INTERFACE AlpakaVSortThrust OpenMP::OpenMP_CXX)
+endif()
+if(_alpakaV_sort_thrust_tbb)
+    target_link_libraries(alpakaVendor INTERFACE AlpakaVSortThrust TBB::tbb)
+endif()
+if(alpakaV_DEP_ROCTHRUST)
+    target_link_libraries(alpakaVendor INTERFACE roc::rocthrust)
+endif()
+if(alpakaV_DEP_ONEDPL)
+    target_link_libraries(alpakaVendor INTERFACE oneDPL)
 endif()
 
 if(alpakaV_TESTS)

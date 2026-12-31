@@ -4,16 +4,15 @@
  */
 
 // Negative compile-time contract: argsortAll rejects a const indices view.
-// Only compiled with ALPAKAV_SORT_TEST_NEGATIVE by the WILL_FAIL CTest target.
+// Compiled by the WILL_FAIL CTest negative target.
 
 #include <alpaka/alpaka.hpp>
-#include <alpaka/sort.hpp>
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 
-#if defined(ALPAKAV_SORT_TEST_NEGATIVE)
+#include "alpaka/sort.hpp"
 
 int main()
 {
@@ -28,5 +27,3 @@ int main()
     alpaka::sort::onHost::argsortAll(queue, alpaka::exec::cpuSerial, keyView1, constIndexView);
     return 0;
 }
-
-#endif

@@ -4,15 +4,14 @@
  */
 
 // Negative compile-time contract: sortAll rejects an executor that is not supported for the queue API/device kind.
-// Only compiled with ALPAKAV_SORT_TEST_NEGATIVE by the WILL_FAIL CTest target.
+// Compiled by the WILL_FAIL CTest negative target.
 
 #include <alpaka/alpaka.hpp>
-#include <alpaka/sort.hpp>
 
 #include <array>
 #include <cstddef>
 
-#if defined(ALPAKAV_SORT_TEST_NEGATIVE)
+#include "alpaka/sort.hpp"
 
 int main()
 {
@@ -25,5 +24,3 @@ int main()
     alpaka::sort::onHost::sortAll(queue, alpaka::exec::gpuCuda, valueView1);
     return 0;
 }
-
-#endif

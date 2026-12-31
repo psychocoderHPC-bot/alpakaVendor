@@ -3,11 +3,8 @@
  * SPDX-License-Identifier: MPL-2.0
  */
 
-#include <alpaka/sort.hpp>
-
 #include <alpakaTest/sortHelpers.hpp>
 #include <array>
-#include <catch2/matchers/catch_matchers_string.hpp>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
@@ -17,6 +14,8 @@
 #include <string>
 #include <type_traits>
 #include <vector>
+
+#include "alpaka/sort.hpp"
 
 using namespace alpakaVendor::test::sort;
 
@@ -613,52 +612,27 @@ TEST_CASE("sort validation reports the missing Thrust OpenMP backend", "[unit][s
     auto device = alpaka::onHost::makeHostDevice();
     auto queue = device.makeQueue();
     using Vec1 = alpaka::Vec<size_t, 1u>;
-#    if defined(ALPAKAV_SORT_HOST_OMP_MIXED_CUDA_TU) && ALPAKAV_SORT_HOST_OMP_MIXED_CUDA_TU
-    char const* const needle = "mixed CUDA+OpenMP";
-#    else
-    char const* const needle = "alpaka_DEP_OMP=ON and alpakaV_DEP_THRUST=ON";
-#    endif
+
     std::vector<int> values{3, 1, 2};
     auto const original = values;
     auto view = alpaka::makeView(device, values.data(), Vec1{values.size()});
-    try
-    {
-        alpaka::sort::onHost::sort(queue, alpaka::exec::cpuOmpBlocks, view);
-        FAIL("expected the Thrust/OpenMP sorting backend to be unavailable");
-    }
-    catch(std::invalid_argument const& error)
-    {
-        CHECK_THAT(std::string{error.what()}, Catch::Matchers::ContainsSubstring(needle));
-    }
+    expectSortBackendUnavailable<alpaka::exec::CpuOmpBlocks>(
+        [&]() { alpaka::sort::onHost::sort(queue, alpaka::exec::cpuOmpBlocks, view); });
     CHECK(values == original);
 
     std::vector<int> keys{2, 1};
     std::vector<int> vals{0, 1};
     auto keyView = alpaka::makeView(device, keys.data(), Vec1{2u});
     auto valView = alpaka::makeView(device, vals.data(), Vec1{2u});
-    try
-    {
-        alpaka::sort::onHost::sortByKey(queue, alpaka::exec::cpuOmpBlocks, keyView, valView);
-        FAIL("expected sortByKey backend to be unavailable");
-    }
-    catch(std::invalid_argument const& error)
-    {
-        CHECK_THAT(std::string{error.what()}, Catch::Matchers::ContainsSubstring(needle));
-    }
+    expectSortBackendUnavailable<alpaka::exec::CpuOmpBlocks>(
+        [&]() { alpaka::sort::onHost::sortByKey(queue, alpaka::exec::cpuOmpBlocks, keyView, valView); });
     CHECK((keys == std::vector<int>{2, 1}));
     CHECK((vals == std::vector<int>{0, 1}));
 
     std::vector<uint32_t> indices(2u, 0u);
     auto indexView = alpaka::makeView(device, indices.data(), Vec1{2u});
-    try
-    {
-        alpaka::sort::onHost::argsort(queue, alpaka::exec::cpuOmpBlocks, keyView, indexView);
-        FAIL("expected argsort backend to be unavailable");
-    }
-    catch(std::invalid_argument const& error)
-    {
-        CHECK_THAT(std::string{error.what()}, Catch::Matchers::ContainsSubstring(needle));
-    }
+    expectSortBackendUnavailable<alpaka::exec::CpuOmpBlocks>(
+        [&]() { alpaka::sort::onHost::argsort(queue, alpaka::exec::cpuOmpBlocks, keyView, indexView); });
     CHECK((indices == std::vector<uint32_t>{0u, 0u}));
 }
 #endif
@@ -669,19 +643,12 @@ TEST_CASE("sort validation reports the missing Thrust TBB backend", "[unit][sort
     auto device = alpaka::onHost::makeHostDevice();
     auto queue = device.makeQueue();
     using Vec1 = alpaka::Vec<size_t, 1u>;
-    char const* const needle = "alpaka_DEP_TBB=ON and alpakaV_DEP_THRUST=ON";
+
     std::vector<int> values{3, 1, 2};
     auto const original = values;
     auto view = alpaka::makeView(device, values.data(), Vec1{values.size()});
-    try
-    {
-        alpaka::sort::onHost::sort(queue, alpaka::exec::cpuTbbBlocks, view);
-        FAIL("expected the Thrust/TBB sorting backend to be unavailable");
-    }
-    catch(std::invalid_argument const& error)
-    {
-        CHECK_THAT(std::string{error.what()}, Catch::Matchers::ContainsSubstring(needle));
-    }
+    expectSortBackendUnavailable<alpaka::exec::CpuTbbBlocks>(
+        [&]() { alpaka::sort::onHost::sort(queue, alpaka::exec::cpuTbbBlocks, view); });
     CHECK(values == original);
 }
 #endif
@@ -690,7 +657,6 @@ TEST_CASE("sort validation reports the missing Thrust TBB backend", "[unit][sort
 TEST_CASE("sort validation reports the missing CUDA Thrust backend", "[unit][sort][validation]")
 {
     using Vec1 = alpaka::Vec<size_t, 1u>;
-    char const* const needle = "alpaka_DEP_CUDA=ON and alpakaV_DEP_THRUST=ON";
     std::vector<int> storage(8u, 0);
     std::vector<int> valueStorage(8u, 0);
     MockQueue<alpaka::api::Cuda, alpaka::deviceKind::NvidiaGpu> queue;
@@ -702,21 +668,12 @@ TEST_CASE("sort validation reports the missing CUDA Thrust backend", "[unit][sor
         Vec1{3u},
         Vec1{sizeof(uint32_t)}};
 
-    auto expectMessage = [&](auto&& call)
-    {
-        try
-        {
-            call();
-            FAIL("expected the CUDA Thrust sorting backend to be unavailable");
-        }
-        catch(std::invalid_argument const& error)
-        {
-            CHECK_THAT(std::string{error.what()}, Catch::Matchers::ContainsSubstring(needle));
-        }
-    };
-    expectMessage([&]() { alpaka::sort::onHost::sortAll(queue, alpaka::exec::gpuCuda, view); });
-    expectMessage([&]() { alpaka::sort::onHost::sortByKeyAll(queue, alpaka::exec::gpuCuda, view, values); });
-    expectMessage([&]() { alpaka::sort::onHost::argsortAll(queue, alpaka::exec::gpuCuda, view, indices); });
+    expectSortBackendUnavailable<alpaka::exec::GpuCuda>(
+        [&]() { alpaka::sort::onHost::sortAll(queue, alpaka::exec::gpuCuda, view); });
+    expectSortBackendUnavailable<alpaka::exec::GpuCuda>(
+        [&]() { alpaka::sort::onHost::sortByKeyAll(queue, alpaka::exec::gpuCuda, view, values); });
+    expectSortBackendUnavailable<alpaka::exec::GpuCuda>(
+        [&]() { alpaka::sort::onHost::argsortAll(queue, alpaka::exec::gpuCuda, view, indices); });
     CHECK((storage == std::vector<int>(8u, 0)));
     CHECK((valueStorage == std::vector<int>(8u, 0)));
     CHECK((indexStorage == std::vector<uint32_t>(8u, 0u)));
@@ -727,19 +684,11 @@ TEST_CASE("sort validation reports the missing CUDA Thrust backend", "[unit][sor
 TEST_CASE("sort validation reports the missing rocThrust backend", "[unit][sort][validation]")
 {
     using Vec1 = alpaka::Vec<size_t, 1u>;
-    char const* const needle = "alpaka_DEP_HIP=ON and alpakaV_DEP_ROCTHRUST=ON";
     std::vector<int> storage(8u, 0);
     MockQueue<alpaka::api::Hip, alpaka::deviceKind::AmdGpu> queue;
     MockView<int, 1u, size_t, size_t, alpaka::api::Hip> view{storage.data(), Vec1{3u}, Vec1{sizeof(int)}};
-    try
-    {
-        alpaka::sort::onHost::sortAll(queue, alpaka::exec::gpuHip, view);
-        FAIL("expected the rocThrust sorting backend to be unavailable");
-    }
-    catch(std::invalid_argument const& error)
-    {
-        CHECK_THAT(std::string{error.what()}, Catch::Matchers::ContainsSubstring(needle));
-    }
+    expectSortBackendUnavailable<alpaka::exec::GpuHip>(
+        [&]() { alpaka::sort::onHost::sortAll(queue, alpaka::exec::gpuHip, view); });
     CHECK((storage == std::vector<int>(8u, 0)));
 }
 #endif
@@ -748,19 +697,11 @@ TEST_CASE("sort validation reports the missing rocThrust backend", "[unit][sort]
 TEST_CASE("sort validation reports the missing oneDPL backend", "[unit][sort][validation]")
 {
     using Vec1 = alpaka::Vec<size_t, 1u>;
-    char const* const needle = "alpaka_DEP_ONEAPI=ON and alpakaV_DEP_ONEDPL=ON";
     std::vector<int> storage(8u, 0);
     MockQueue<alpaka::api::OneApi, alpaka::deviceKind::Cpu> queue;
     MockView<int, 1u, size_t, size_t, alpaka::api::OneApi> view{storage.data(), Vec1{3u}, Vec1{sizeof(int)}};
-    try
-    {
-        alpaka::sort::onHost::sortAll(queue, alpaka::exec::oneApi, view);
-        FAIL("expected the oneDPL sorting backend to be unavailable");
-    }
-    catch(std::invalid_argument const& error)
-    {
-        CHECK_THAT(std::string{error.what()}, Catch::Matchers::ContainsSubstring(needle));
-    }
+    expectSortBackendUnavailable<alpaka::exec::OneApi>(
+        [&]() { alpaka::sort::onHost::sortAll(queue, alpaka::exec::oneApi, view); });
     CHECK((storage == std::vector<int>(8u, 0)));
 }
 #endif

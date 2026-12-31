@@ -4,15 +4,14 @@
  */
 
 // Negative compile-time contract: sortByKeyAll rejects a rank mismatch between keys and values.
-// Only compiled with ALPAKAV_SORT_TEST_NEGATIVE by the WILL_FAIL CTest target.
+// Compiled by the WILL_FAIL CTest negative target.
 
 #include <alpaka/alpaka.hpp>
-#include <alpaka/sort.hpp>
 
 #include <array>
 #include <cstddef>
 
-#if defined(ALPAKAV_SORT_TEST_NEGATIVE)
+#include "alpaka/sort.hpp"
 
 int main()
 {
@@ -28,5 +27,3 @@ int main()
     alpaka::sort::onHost::sortByKeyAll(queue, alpaka::exec::cpuSerial, keyView4, valueView4x2);
     return 0;
 }
-
-#endif

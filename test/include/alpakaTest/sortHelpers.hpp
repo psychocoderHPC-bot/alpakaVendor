@@ -6,7 +6,6 @@
 #pragma once
 
 #include <alpaka/alpaka.hpp>
-#include <alpaka/sort.hpp>
 
 #include <algorithm>
 #include <array>
@@ -26,6 +25,8 @@
 #include <type_traits>
 #include <utility>
 #include <vector>
+
+#include "alpaka/sort.hpp"
 
 #if defined(ALPAKA_LANG_ONEAPI) && ALPAKA_LANG_ONEAPI
 #    include <sycl/sycl.hpp>
@@ -291,10 +292,9 @@ namespace alpakaVendor::test::sort
         using Api = std::remove_cvref_t<decltype(alpaka::getApi(device))>;
         if constexpr(std::same_as<Api, alpaka::api::OneApi>)
         {
-            auto nativeHandle = device.getNativeHandle();
-            auto const& syclDevice = std::get<0>(nativeHandle);
-            if(syclDevice.has(sycl::aspect::fp64))
+            if(device.getNativeHandle().first.template get_info<sycl::info::device::double_fp_config>().size() != 0)
                 return true;
+            // Uses WARN instead of alpaka's SUCCEED+return because the same TEST_CASE also covers other types.
             WARN(
                 "Skipping double-precision (fp64) sort cases: OneApi device "
                 << alpaka::onHost::getName(device)

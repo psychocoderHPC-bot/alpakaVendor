@@ -6,13 +6,14 @@
 #pragma once
 
 #include <alpaka/alpaka.hpp>
-#include <alpaka/sort/internal/api/config.hpp>
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_template_test_macros.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <concepts>
 #include <type_traits>
+
+#include "alpaka/sort.hpp"
 
 namespace alpakaVendor::test
 {
