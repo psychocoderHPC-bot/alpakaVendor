@@ -8,7 +8,6 @@
 #include "alpaka/sort/internal/api/config.hpp"
 #include "alpaka/sort/internal/iterator.hpp"
 #include "alpaka/sort/internal/layout.hpp"
-#include "alpaka/sort/internal/testing.hpp"
 #include "alpaka/sort/internal/utility.hpp"
 #include "alpaka/sort/internal/workspace.hpp"
 

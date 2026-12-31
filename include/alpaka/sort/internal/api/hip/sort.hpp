@@ -9,7 +9,6 @@
 #include <type_traits>
 
 #include "alpaka/sort/internal/api/config.hpp"
-#include "alpaka/sort/internal/testing.hpp"
 #include "alpaka/sort/internal/utility.hpp"
 
 namespace alpaka::sort::internal
@@ -28,18 +27,6 @@ namespace alpaka::sort::internal
         static constexpr bool supportsArgsortPermutationIterator = true;
         static constexpr bool supportsStableSort = true;
         static constexpr Fp64Support fp64Support = Fp64Support::always;
-    };
-
-    template<typename T_BackendTag>
-    struct ThrustGpuBackendInfo;
-
-    template<>
-    struct ThrustGpuBackendInfo<RocThrustBackendTag>
-    {
-        static constexpr testing::Backend backend = testing::Backend::rocThrust;
-        static constexpr char const* name = "rocThrust";
-        static constexpr char const* api = "Hip";
-        static constexpr char const* executorName = "GpuHip";
     };
 } // namespace alpaka::sort::internal
 
@@ -132,13 +119,14 @@ namespace alpaka::sort::internal
 {
 #    if ALPAKA_LANG_HIP
 #        define ALPAKAV_SORT_HIP_STUB_MESSAGE                                                                         \
-            "alpaka::sort: executor 'GpuHip' requires the rocThrust sorting backend, but alpakaVendor was built "     \
-            "without alpakaV_SORT_ROCTHRUST. Reconfigure with -DalpakaV_SORT_ROCTHRUST=ON."
+            "alpaka::sort: executor 'GpuHip' requires the rocThrust sorting backend, but alpakaVendor was "           \
+            "configured without it. Enable alpaka_DEP_HIP=ON and alpakaV_DEP_ROCTHRUST=ON and compile the call in a " \
+            "HIP translation unit."
 #    else
 #        define ALPAKAV_SORT_HIP_STUB_MESSAGE                                                                         \
             "alpaka::sort: executor 'GpuHip' requires the rocThrust sorting backend and must be called from a HIP "   \
-            "translation unit; alpakaVendor was built without alpakaV_SORT_ROCTHRUST. Reconfigure with "              \
-            "-DalpakaV_SORT_ROCTHRUST=ON and compile the call in a HIP translation unit."
+            "translation unit. Enable alpaka_DEP_HIP=ON and alpakaV_DEP_ROCTHRUST=ON and compile the call in a HIP "  \
+            "translation unit."
 #    endif
 
     template<typename T_DeviceKind, typename T_Descriptor, typename T_Scope, typename T_Compare>

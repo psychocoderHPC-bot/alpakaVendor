@@ -17,7 +17,6 @@
 #include "alpaka/sort/internal/api/config.hpp"
 #include "alpaka/sort/internal/iterator.hpp"
 #include "alpaka/sort/internal/layout.hpp"
-#include "alpaka/sort/internal/testing.hpp"
 #include "alpaka/sort/internal/utility.hpp"
 
 #if ALPAKAV_HAS_SORT_THRUST_OMP || ALPAKAV_HAS_SORT_THRUST_TBB
@@ -61,15 +60,22 @@ namespace alpaka::sort::internal
     [[nodiscard]] inline std::string hostOmpUnavailableMessage()
     {
 #if ALPAKAV_SORT_HOST_OMP_MIXED_CUDA_TU
-        return "alpaka::sort: executor 'CpuOmpBlocks' requires the Thrust/OpenMP sorting backend. This build enables "
-               "alpakaV_SORT_THRUST_CUDA with alpakaV_SORT_THRUST_OMP and uses THRUST_DEVICE_SYSTEM=CUDA, so the call "
-               "must be compiled in a CUDA translation unit; compile this host translation unit as CUDA or call from "
-               "a CUDA source file.";
+        return "alpaka::sort: executor 'CpuOmpBlocks' requires the Thrust/OpenMP sorting backend. This build "
+               "configures Thrust with the CUDA device system for mixed CUDA+OpenMP, so the call must be compiled in "
+               "a CUDA translation unit; compile this host translation unit as CUDA.";
 #else
         return "alpaka::sort: executor 'CpuOmpBlocks' requires the Thrust/OpenMP sorting backend, but alpakaVendor "
-               "was "
-               "built without alpakaV_SORT_THRUST_OMP. Reconfigure with -DalpakaV_SORT_THRUST_OMP=ON.";
+               "was configured without it. Enable alpaka_DEP_OMP=ON and alpakaV_DEP_THRUST=ON with the Thrust CMake "
+               "package available.";
 #endif
+    }
+
+    /** Actionable diagnostic for a CpuTbbBlocks call that cannot reach the Thrust/TBB backend. */
+    [[nodiscard]] inline std::string hostTbbUnavailableMessage()
+    {
+        return "alpaka::sort: executor 'CpuTbbBlocks' requires the Thrust/TBB sorting backend, but alpakaVendor was "
+               "configured without it. Enable alpaka_DEP_TBB=ON and alpakaV_DEP_THRUST=ON with the Thrust and TBB "
+               "CMake packages available.";
     }
 
     template<>
@@ -104,27 +110,6 @@ namespace alpaka::sort::internal
         static constexpr bool supportsStableSort = true;
         static constexpr Fp64Support fp64Support = Fp64Support::always;
     };
-
-    /** Mapping from a host Thrust backend tag to its instrumentation identity. */
-    template<typename T_BackendTag>
-    struct ThrustBackendInfo;
-
-    template<>
-    struct ThrustBackendInfo<ThrustOmpBackendTag>
-    {
-        static constexpr testing::Backend backend = testing::Backend::thrustOmp;
-        static constexpr char const* name = "thrustOmp";
-        static constexpr char const* executorName = "CpuOmpBlocks";
-    };
-
-    template<>
-    struct ThrustBackendInfo<ThrustTbbBackendTag>
-    {
-        static constexpr testing::Backend backend = testing::Backend::thrustTbb;
-        static constexpr char const* name = "thrustTbb";
-        static constexpr char const* executorName = "CpuTbbBlocks";
-    };
-
 } // namespace alpaka::sort::internal
 
 namespace alpaka::sort::internal::host_serial
@@ -194,17 +179,17 @@ namespace alpaka::sort::internal::host_serial
         T_Descriptor const& descriptor,
         Stability stability,
         ComparatorWrapper<T_Compare> const& compare,
-        testing::Path path)
+        Path path)
     {
         using Key = typename T_Descriptor::element_type;
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
         auto const count = static_cast<std::ptrdiff_t>(descriptor.count);
 
-        if(path == testing::Path::contiguousPointer)
+        if(path == Path::contiguousPointer)
         {
             sortRange(descriptor.data, count, stability, nativeCompare);
         }
-        else if(path == testing::Path::adapter)
+        else if(path == Path::adapter)
         {
             using KeyIt = LogicalIterator<typename T_Descriptor::value_type, T_Descriptor::rank>;
             KeyIt first{descriptor, 0};
@@ -227,7 +212,7 @@ namespace alpaka::sort::internal::host_serial
         T_Descriptor const& descriptor,
         Stability stability,
         ComparatorWrapper<T_Compare> const& compare,
-        testing::Path path)
+        Path path)
     {
         using Key = typename T_Descriptor::element_type;
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
@@ -235,12 +220,12 @@ namespace alpaka::sort::internal::host_serial
         auto const sliceLength = static_cast<std::ptrdiff_t>(geometry.sliceLength);
         auto const sliceStride = static_cast<std::ptrdiff_t>(geometry.sliceStride);
 
-        if(path == testing::Path::sliceLoopContiguous)
+        if(path == Path::sliceLoopContiguous)
         {
             for(std::size_t slice = 0u; slice < geometry.sliceCount; ++slice)
                 sortRange(sliceBase<T_Axis>(descriptor, slice), sliceLength, stability, nativeCompare);
         }
-        else if(path == testing::Path::sliceLoopAdapter)
+        else if(path == Path::sliceLoopAdapter)
         {
             using KeyIt = StridedIterator<typename T_Descriptor::value_type>;
             for(std::size_t slice = 0u; slice < geometry.sliceCount; ++slice)
@@ -271,7 +256,7 @@ namespace alpaka::sort::internal::host_serial
         KeyValueDescriptor<T_KeyDesc, T_ValueDesc> const& descriptor,
         Stability stability,
         ComparatorWrapper<T_Compare> const& compare,
-        testing::Path path)
+        Path path)
     {
         using Key = typename T_KeyDesc::element_type;
         using Value = typename T_ValueDesc::element_type;
@@ -279,14 +264,14 @@ namespace alpaka::sort::internal::host_serial
         auto const count = static_cast<std::ptrdiff_t>(descriptor.keys.count);
         auto const keyCompare = PairKeyCompare<std::decay_t<decltype(nativeCompare)>>{nativeCompare};
 
-        if(path == testing::Path::contiguousPointer)
+        if(path == Path::contiguousPointer)
         {
             using KeyIt = typename T_KeyDesc::pointer;
             using ValueIt = typename T_ValueDesc::pointer;
             ZipIterator<KeyIt, ValueIt> first{descriptor.keys.data, descriptor.values.data};
             sortRange(first, count, stability, keyCompare);
         }
-        else if(path == testing::Path::adapter)
+        else if(path == Path::adapter)
         {
             using KeyIt = LogicalIterator<typename T_KeyDesc::value_type, T_KeyDesc::rank>;
             using ValueIt = LogicalIterator<typename T_ValueDesc::value_type, T_ValueDesc::rank>;
@@ -316,7 +301,7 @@ namespace alpaka::sort::internal::host_serial
         KeyValueDescriptor<T_KeyDesc, T_ValueDesc> const& descriptor,
         Stability stability,
         ComparatorWrapper<T_Compare> const& compare,
-        testing::Path path)
+        Path path)
     {
         using Key = typename T_KeyDesc::element_type;
         using Value = typename T_ValueDesc::element_type;
@@ -328,7 +313,7 @@ namespace alpaka::sort::internal::host_serial
         auto const valueStride = static_cast<std::ptrdiff_t>(valueGeometry.sliceStride);
         auto const keyCompare = PairKeyCompare<std::decay_t<decltype(nativeCompare)>>{nativeCompare};
 
-        if(path == testing::Path::sliceLoopContiguous)
+        if(path == Path::sliceLoopContiguous)
         {
             using KeyIt = typename T_KeyDesc::pointer;
             using ValueIt = typename T_ValueDesc::pointer;
@@ -340,7 +325,7 @@ namespace alpaka::sort::internal::host_serial
                 sortRange(first, sliceLength, stability, keyCompare);
             }
         }
-        else if(path == testing::Path::sliceLoopAdapter)
+        else if(path == Path::sliceLoopAdapter)
         {
             using KeyIt = StridedIterator<typename T_KeyDesc::value_type>;
             using ValueIt = StridedIterator<typename T_ValueDesc::value_type>;
@@ -383,14 +368,14 @@ namespace alpaka::sort::internal::host_serial
         ArgsortDescriptor<T_KeyDesc, T_IndexDesc> const& descriptor,
         Stability stability,
         ComparatorWrapper<T_Compare> const& compare,
-        testing::Path path)
+        Path path)
     {
         using Key = typename T_KeyDesc::element_type;
         using Index = typename T_IndexDesc::element_type;
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
         auto const count = static_cast<std::ptrdiff_t>(descriptor.keys.count);
 
-        if(path == testing::Path::argsortDirect)
+        if(path == Path::argsortDirect)
         {
             using KeyIt = typename T_KeyDesc::pointer;
             auto* indexBase = descriptor.indices.data;
@@ -401,7 +386,7 @@ namespace alpaka::sort::internal::host_serial
                 nativeCompare};
             sortRange(indexBase, count, stability, indirect);
         }
-        else if(path == testing::Path::argsortIndirect)
+        else if(path == Path::argsortIndirect)
         {
             using KeyIt = LogicalIterator<typename T_KeyDesc::value_type, T_KeyDesc::rank>;
             IndirectCompare<KeyIt, std::decay_t<decltype(nativeCompare)>> indirect{
@@ -447,7 +432,7 @@ namespace alpaka::sort::internal::host_serial
         ArgsortDescriptor<T_KeyDesc, T_IndexDesc> const& descriptor,
         Stability stability,
         ComparatorWrapper<T_Compare> const& compare,
-        testing::Path path)
+        Path path)
     {
         using Key = typename T_KeyDesc::element_type;
         using Index = typename T_IndexDesc::element_type;
@@ -457,7 +442,7 @@ namespace alpaka::sort::internal::host_serial
         auto const sliceLength = static_cast<std::ptrdiff_t>(keyGeometry.sliceLength);
         auto const keyStride = static_cast<std::ptrdiff_t>(keyGeometry.sliceStride);
 
-        if(path == testing::Path::argsortDirect)
+        if(path == Path::argsortDirect)
         {
             using KeyIt = typename T_KeyDesc::pointer;
             for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
@@ -470,7 +455,7 @@ namespace alpaka::sort::internal::host_serial
                 sortRange(indexBase, sliceLength, stability, indirect);
             }
         }
-        else if(path == testing::Path::argsortIndirect)
+        else if(path == Path::argsortIndirect)
         {
             using KeyIt = StridedIterator<typename T_KeyDesc::value_type>;
             if(indexGeometry.sliceStride == 1u)
@@ -610,17 +595,17 @@ namespace alpaka::sort::internal::host_thrust
         T_Descriptor const& descriptor,
         Stability stability,
         ComparatorWrapper<T_Compare> const& compare,
-        testing::Path path)
+        Path path)
     {
         using Key = typename T_Descriptor::element_type;
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
         auto const count = static_cast<std::ptrdiff_t>(descriptor.count);
 
-        if(path == testing::Path::contiguousPointer)
+        if(path == Path::contiguousPointer)
         {
             thrustSortRange(descriptor.data, count, stability, nativeCompare);
         }
-        else if(path == testing::Path::adapter)
+        else if(path == Path::adapter)
         {
             using KeyIt = LogicalIterator<typename T_Descriptor::value_type, T_Descriptor::rank>;
             KeyIt first{descriptor, 0};
@@ -643,7 +628,7 @@ namespace alpaka::sort::internal::host_thrust
         T_Descriptor const& descriptor,
         Stability stability,
         ComparatorWrapper<T_Compare> const& compare,
-        testing::Path path)
+        Path path)
     {
         using Key = typename T_Descriptor::element_type;
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
@@ -651,12 +636,12 @@ namespace alpaka::sort::internal::host_thrust
         auto const sliceLength = static_cast<std::ptrdiff_t>(geometry.sliceLength);
         auto const sliceStride = static_cast<std::ptrdiff_t>(geometry.sliceStride);
 
-        if(path == testing::Path::sliceLoopContiguous)
+        if(path == Path::sliceLoopContiguous)
         {
             for(std::size_t slice = 0u; slice < geometry.sliceCount; ++slice)
                 thrustSortRange(sliceBase<T_Axis>(descriptor, slice), sliceLength, stability, nativeCompare);
         }
-        else if(path == testing::Path::sliceLoopAdapter)
+        else if(path == Path::sliceLoopAdapter)
         {
             using KeyIt = StridedIterator<typename T_Descriptor::value_type>;
             for(std::size_t slice = 0u; slice < geometry.sliceCount; ++slice)
@@ -687,7 +672,7 @@ namespace alpaka::sort::internal::host_thrust
         KeyValueDescriptor<T_KeyDesc, T_ValueDesc> const& descriptor,
         Stability stability,
         ComparatorWrapper<T_Compare> const& compare,
-        testing::Path path)
+        Path path)
     {
         using Key = typename T_KeyDesc::element_type;
         using Value = typename T_ValueDesc::element_type;
@@ -695,11 +680,11 @@ namespace alpaka::sort::internal::host_thrust
         auto const count = static_cast<std::ptrdiff_t>(descriptor.keys.count);
         auto const keyCompare = host_serial::PairKeyCompare<std::decay_t<decltype(nativeCompare)>>{nativeCompare};
 
-        if(path == testing::Path::contiguousPointer)
+        if(path == Path::contiguousPointer)
         {
             thrustSortByKeyRange(descriptor.keys.data, descriptor.values.data, count, stability, nativeCompare);
         }
-        else if(path == testing::Path::adapter)
+        else if(path == Path::adapter)
         {
             using KeyIt = LogicalIterator<typename T_KeyDesc::value_type, T_KeyDesc::rank>;
             using ValueIt = LogicalIterator<typename T_ValueDesc::value_type, T_ValueDesc::rank>;
@@ -731,7 +716,7 @@ namespace alpaka::sort::internal::host_thrust
         KeyValueDescriptor<T_KeyDesc, T_ValueDesc> const& descriptor,
         Stability stability,
         ComparatorWrapper<T_Compare> const& compare,
-        testing::Path path)
+        Path path)
     {
         using Key = typename T_KeyDesc::element_type;
         using Value = typename T_ValueDesc::element_type;
@@ -743,7 +728,7 @@ namespace alpaka::sort::internal::host_thrust
         auto const valueStride = static_cast<std::ptrdiff_t>(valueGeometry.sliceStride);
         auto const keyCompare = host_serial::PairKeyCompare<std::decay_t<decltype(nativeCompare)>>{nativeCompare};
 
-        if(path == testing::Path::sliceLoopContiguous)
+        if(path == Path::sliceLoopContiguous)
         {
             for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
             {
@@ -755,7 +740,7 @@ namespace alpaka::sort::internal::host_thrust
                     nativeCompare);
             }
         }
-        else if(path == testing::Path::sliceLoopAdapter)
+        else if(path == Path::sliceLoopAdapter)
         {
             using KeyIt = StridedIterator<typename T_KeyDesc::value_type>;
             using ValueIt = StridedIterator<typename T_ValueDesc::value_type>;
@@ -798,7 +783,7 @@ namespace alpaka::sort::internal::host_thrust
         ArgsortDescriptor<T_KeyDesc, T_IndexDesc> const& descriptor,
         Stability stability,
         ComparatorWrapper<T_Compare> const& compare,
-        testing::Path path)
+        Path path)
     {
         using Key = typename T_KeyDesc::element_type;
         using Index = typename T_IndexDesc::element_type;
@@ -826,11 +811,11 @@ namespace alpaka::sort::internal::host_thrust
             }
         };
 
-        if(path == testing::Path::argsortDirect)
+        if(path == Path::argsortDirect)
         {
             sortIndices(descriptor.keys.data);
         }
-        else if(path == testing::Path::argsortIndirect)
+        else if(path == Path::argsortIndirect)
         {
             if(descriptor.keys.contiguous)
             {
@@ -864,7 +849,7 @@ namespace alpaka::sort::internal::host_thrust
         ArgsortDescriptor<T_KeyDesc, T_IndexDesc> const& descriptor,
         Stability stability,
         ComparatorWrapper<T_Compare> const& compare,
-        testing::Path path)
+        Path path)
     {
         using Key = typename T_KeyDesc::element_type;
         using Index = typename T_IndexDesc::element_type;
@@ -875,7 +860,7 @@ namespace alpaka::sort::internal::host_thrust
         auto const keyStride = static_cast<std::ptrdiff_t>(keyGeometry.sliceStride);
         auto policy = hostPolicy();
 
-        if(path == testing::Path::argsortDirect)
+        if(path == Path::argsortDirect)
         {
             for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
             {
@@ -886,7 +871,7 @@ namespace alpaka::sort::internal::host_thrust
                 thrustSortRange(indexBase, sliceLength, stability, indirect);
             }
         }
-        else if(path == testing::Path::argsortIndirect)
+        else if(path == Path::argsortIndirect)
         {
             std::vector<Index> permutation;
             if(indexGeometry.sliceStride != 1u)
@@ -965,82 +950,31 @@ namespace alpaka::sort::internal
     {
         static_assert(T_Descriptor::writable, "alpaka::sort: sort requires a writable view descriptor.");
         using SerialTraits = BackendTraits<StdSerialBackendTag>;
-        testing::Family const family
-            = stability == Stability::stable ? testing::Family::stableSort : testing::Family::sort;
-        testing::Path path{};
+        Path path{};
         if constexpr(T_Scope::isAlong)
         {
             auto const geometry = sliceGeometry<T_Scope::axis>(descriptor);
             if(descriptor.count == 0u || geometry.sliceCount == 0u || geometry.sliceLength <= 1u)
                 return;
-            auto const override_ = testing::pathOverride();
-            if(override_ == testing::PathOverride::forcePacking)
-                path = testing::Path::sliceLoopPacked;
-            else if(override_ == testing::PathOverride::forceAdapter)
-            {
-                if constexpr(!SerialTraits::supportsCustomIterators)
-                    throw std::invalid_argument(
-                        forcedAdapterUnsupportedMessage(testing::familyOperationName(family), "stdSerial"));
-                path = testing::Path::sliceLoopAdapter;
-            }
+            if(geometry.sliceContiguous)
+                path = Path::sliceLoopContiguous;
+            else if constexpr(SerialTraits::supportsCustomIterators)
+                path = Path::sliceLoopAdapter;
             else
-            {
-                if(geometry.sliceContiguous)
-                    path = testing::Path::sliceLoopContiguous;
-                else if constexpr(SerialTraits::supportsCustomIterators)
-                    path = testing::Path::sliceLoopAdapter;
-                else
-                    path = testing::Path::sliceLoopPacked;
-            }
+                path = Path::sliceLoopPacked;
         }
         else
         {
             if(descriptor.count <= 1u)
                 return;
-            auto const override_ = testing::pathOverride();
-            if(override_ == testing::PathOverride::forcePacking)
-                path = testing::Path::packed;
-            else if(override_ == testing::PathOverride::forceAdapter)
-            {
-                if constexpr(!SerialTraits::supportsCustomIterators)
-                    throw std::invalid_argument(
-                        forcedAdapterUnsupportedMessage(testing::familyOperationName(family), "stdSerial"));
-                path = testing::Path::adapter;
-            }
+            if(descriptor.contiguous)
+                path = Path::contiguousPointer;
+            else if constexpr(SerialTraits::supportsCustomIterators)
+                path = Path::adapter;
             else
-            {
-                if(descriptor.contiguous)
-                    path = testing::Path::contiguousPointer;
-                else if constexpr(SerialTraits::supportsCustomIterators)
-                    path = testing::Path::adapter;
-                else
-                    path = testing::Path::packed;
-            }
+                path = Path::packed;
         }
 
-        auto const sliceCount = [&]() -> std::size_t
-        {
-            if constexpr(T_Scope::isAlong)
-                return sliceGeometry<T_Scope::axis>(descriptor).sliceCount;
-            else
-                return 1u;
-        }();
-
-        testing::emit(
-            testing::DispatchRecord{
-                .family = family,
-                .backend = testing::Backend::stdSerial,
-                .path = path,
-                .api = "Host",
-                .deviceKind = deviceKindName<T_DeviceKind>(),
-                .executor = "CpuSerial",
-                .rank = T_Descriptor::rank,
-                .along = T_Scope::isAlong,
-                .axis = scopeAxis<T_Scope>(),
-                .keysContiguous = descriptor.contiguous,
-                .valuesContiguous = true,
-                .elements = descriptor.count,
-                .sliceCount = sliceCount});
 
         queue.enqueueNativeFn(
             [descriptor, stability, compare, path](auto const&)
@@ -1066,71 +1000,32 @@ namespace alpaka::sort::internal
             T_KeyDesc::writable && T_ValueDesc::writable,
             "alpaka::sort: sortByKey requires writable keys and values.");
         using SerialTraits = BackendTraits<StdSerialBackendTag>;
-        testing::Family const family
-            = stability == Stability::stable ? testing::Family::stableSortByKey : testing::Family::sortByKey;
-        testing::Path path{};
-        std::size_t sliceCount = 1u;
+        Path path{};
         if constexpr(T_Scope::isAlong)
         {
             auto const keyGeometry = sliceGeometry<T_Scope::axis>(descriptor.keys);
             if(descriptor.keys.count == 0u || keyGeometry.sliceCount == 0u || keyGeometry.sliceLength <= 1u)
                 return;
-            sliceCount = keyGeometry.sliceCount;
             auto const valueGeometry = sliceGeometry<T_Scope::axis>(descriptor.values);
-            auto const override_ = testing::pathOverride();
-            if(override_ == testing::PathOverride::forcePacking)
-                path = testing::Path::sliceLoopPacked;
-            else if(override_ == testing::PathOverride::forceAdapter)
-            {
-                if constexpr(!SerialTraits::supportsZipIterators)
-                    throw std::invalid_argument(
-                        forcedAdapterUnsupportedMessage(testing::familyOperationName(family), "stdSerial"));
-                path = testing::Path::sliceLoopAdapter;
-            }
-            else if(keyGeometry.sliceStride == 1u && valueGeometry.sliceStride == 1u)
-                path = testing::Path::sliceLoopContiguous;
+            if(keyGeometry.sliceStride == 1u && valueGeometry.sliceStride == 1u)
+                path = Path::sliceLoopContiguous;
             else if constexpr(SerialTraits::supportsZipIterators)
-                path = testing::Path::sliceLoopAdapter;
+                path = Path::sliceLoopAdapter;
             else
-                path = testing::Path::sliceLoopPacked;
+                path = Path::sliceLoopPacked;
         }
         else
         {
             if(descriptor.keys.count <= 1u)
                 return;
-            auto const override_ = testing::pathOverride();
-            if(override_ == testing::PathOverride::forcePacking)
-                path = testing::Path::packed;
-            else if(override_ == testing::PathOverride::forceAdapter)
-            {
-                if constexpr(!SerialTraits::supportsZipIterators)
-                    throw std::invalid_argument(
-                        forcedAdapterUnsupportedMessage(testing::familyOperationName(family), "stdSerial"));
-                path = testing::Path::adapter;
-            }
-            else if(descriptor.keys.contiguous && descriptor.values.contiguous)
-                path = testing::Path::contiguousPointer;
+            if(descriptor.keys.contiguous && descriptor.values.contiguous)
+                path = Path::contiguousPointer;
             else if constexpr(SerialTraits::supportsZipIterators)
-                path = testing::Path::adapter;
+                path = Path::adapter;
             else
-                path = testing::Path::packed;
+                path = Path::packed;
         }
 
-        testing::emit(
-            testing::DispatchRecord{
-                .family = family,
-                .backend = testing::Backend::stdSerial,
-                .path = path,
-                .api = "Host",
-                .deviceKind = deviceKindName<T_DeviceKind>(),
-                .executor = "CpuSerial",
-                .rank = T_KeyDesc::rank,
-                .along = T_Scope::isAlong,
-                .axis = scopeAxis<T_Scope>(),
-                .keysContiguous = descriptor.keys.contiguous,
-                .valuesContiguous = descriptor.values.contiguous,
-                .elements = descriptor.keys.count,
-                .sliceCount = sliceCount});
 
         queue.enqueueNativeFn(
             [descriptor, stability, compare, path](auto const&)
@@ -1154,54 +1049,25 @@ namespace alpaka::sort::internal
     {
         static_assert(T_IndexDesc::writable, "alpaka::sort: argsort requires writable indices.");
         using SerialTraits = BackendTraits<StdSerialBackendTag>;
-        testing::Family const family
-            = stability == Stability::stable ? testing::Family::stableArgsort : testing::Family::argsort;
-        testing::Path path{};
-        std::size_t sliceCount = 1u;
+        Path path{};
         if constexpr(T_Scope::isAlong)
         {
             auto const keyGeometry = sliceGeometry<T_Scope::axis>(descriptor.keys);
             if(descriptor.keys.count == 0u)
                 return;
-            sliceCount = keyGeometry.sliceCount;
             if(keyGeometry.sliceLength <= 1u)
             {
-                testing::emit(
-                    testing::DispatchRecord{
-                        .family = family,
-                        .backend = testing::Backend::stdSerial,
-                        .path = testing::Path::trivialIndexZero,
-                        .api = "Host",
-                        .deviceKind = deviceKindName<T_DeviceKind>(),
-                        .executor = "CpuSerial",
-                        .rank = T_KeyDesc::rank,
-                        .along = true,
-                        .axis = T_Scope::axis,
-                        .keysContiguous = descriptor.keys.contiguous,
-                        .valuesContiguous = descriptor.indices.contiguous,
-                        .elements = descriptor.keys.count,
-                        .sliceCount = sliceCount});
                 queue.enqueueNativeFn([indices = descriptor.indices](auto const&)
                                       { host_serial::executeTrivialIndexZero<T_Scope>(indices); });
                 return;
             }
             auto const indexGeometry = sliceGeometry<T_Scope::axis>(descriptor.indices);
-            auto const override_ = testing::pathOverride();
-            if(override_ == testing::PathOverride::forcePacking)
-                path = testing::Path::argsortPacked;
-            else if(override_ == testing::PathOverride::forceAdapter)
-            {
-                if constexpr(!SerialTraits::supportsCustomIterators)
-                    throw std::invalid_argument(
-                        forcedAdapterUnsupportedMessage(testing::familyOperationName(family), "stdSerial"));
-                path = testing::Path::argsortIndirect;
-            }
-            else if(keyGeometry.sliceStride == 1u && indexGeometry.sliceStride == 1u)
-                path = testing::Path::argsortDirect;
+            if(keyGeometry.sliceStride == 1u && indexGeometry.sliceStride == 1u)
+                path = Path::argsortDirect;
             else if constexpr(SerialTraits::supportsCustomIterators)
-                path = testing::Path::argsortIndirect;
+                path = Path::argsortIndirect;
             else
-                path = testing::Path::argsortPacked;
+                path = Path::argsortPacked;
         }
         else
         {
@@ -1209,58 +1075,18 @@ namespace alpaka::sort::internal
                 return;
             if(descriptor.keys.count == 1u)
             {
-                testing::emit(
-                    testing::DispatchRecord{
-                        .family = family,
-                        .backend = testing::Backend::stdSerial,
-                        .path = testing::Path::trivialIndexZero,
-                        .api = "Host",
-                        .deviceKind = deviceKindName<T_DeviceKind>(),
-                        .executor = "CpuSerial",
-                        .rank = T_KeyDesc::rank,
-                        .along = false,
-                        .axis = 0u,
-                        .keysContiguous = descriptor.keys.contiguous,
-                        .valuesContiguous = descriptor.indices.contiguous,
-                        .elements = descriptor.keys.count,
-                        .sliceCount = 1u});
                 queue.enqueueNativeFn([indices = descriptor.indices](auto const&)
                                       { host_serial::executeTrivialIndexZero<T_Scope>(indices); });
                 return;
             }
-            auto const override_ = testing::pathOverride();
-            if(override_ == testing::PathOverride::forcePacking)
-                path = testing::Path::argsortPacked;
-            else if(override_ == testing::PathOverride::forceAdapter)
-            {
-                if constexpr(!SerialTraits::supportsCustomIterators)
-                    throw std::invalid_argument(
-                        forcedAdapterUnsupportedMessage(testing::familyOperationName(family), "stdSerial"));
-                path = testing::Path::argsortIndirect;
-            }
-            else if(descriptor.keys.contiguous && descriptor.indices.contiguous)
-                path = testing::Path::argsortDirect;
+            if(descriptor.keys.contiguous && descriptor.indices.contiguous)
+                path = Path::argsortDirect;
             else if constexpr(SerialTraits::supportsCustomIterators)
-                path = testing::Path::argsortIndirect;
+                path = Path::argsortIndirect;
             else
-                path = testing::Path::argsortPacked;
+                path = Path::argsortPacked;
         }
 
-        testing::emit(
-            testing::DispatchRecord{
-                .family = family,
-                .backend = testing::Backend::stdSerial,
-                .path = path,
-                .api = "Host",
-                .deviceKind = deviceKindName<T_DeviceKind>(),
-                .executor = "CpuSerial",
-                .rank = T_KeyDesc::rank,
-                .along = T_Scope::isAlong,
-                .axis = scopeAxis<T_Scope>(),
-                .keysContiguous = descriptor.keys.contiguous,
-                .valuesContiguous = descriptor.indices.contiguous,
-                .elements = descriptor.keys.count,
-                .sliceCount = sliceCount});
 
         queue.enqueueNativeFn(
             [descriptor, stability, compare, path](auto const&)
@@ -1288,83 +1114,31 @@ namespace alpaka::sort::internal
         ComparatorWrapper<T_Compare> compare)
     {
         using Traits = BackendTraits<T_BackendTag>;
-        using Info = ThrustBackendInfo<T_BackendTag>;
-        testing::Family const family
-            = stability == Stability::stable ? testing::Family::stableSort : testing::Family::sort;
-        testing::Path path{};
+        Path path{};
         if constexpr(T_Scope::isAlong)
         {
             auto const geometry = sliceGeometry<T_Scope::axis>(descriptor);
             if(descriptor.count == 0u || geometry.sliceCount == 0u || geometry.sliceLength <= 1u)
                 return;
-            auto const override_ = testing::pathOverride();
-            if(override_ == testing::PathOverride::forcePacking)
-                path = testing::Path::sliceLoopPacked;
-            else if(override_ == testing::PathOverride::forceAdapter)
-            {
-                if constexpr(!Traits::supportsCustomIterators)
-                    throw std::invalid_argument(
-                        forcedAdapterUnsupportedMessage(testing::familyOperationName(family), Info::name));
-                path = testing::Path::sliceLoopAdapter;
-            }
+            if(geometry.sliceContiguous)
+                path = Path::sliceLoopContiguous;
+            else if constexpr(Traits::supportsCustomIterators)
+                path = Path::sliceLoopAdapter;
             else
-            {
-                if(geometry.sliceContiguous)
-                    path = testing::Path::sliceLoopContiguous;
-                else if constexpr(Traits::supportsCustomIterators)
-                    path = testing::Path::sliceLoopAdapter;
-                else
-                    path = testing::Path::sliceLoopPacked;
-            }
+                path = Path::sliceLoopPacked;
         }
         else
         {
             if(descriptor.count <= 1u)
                 return;
-            auto const override_ = testing::pathOverride();
-            if(override_ == testing::PathOverride::forcePacking)
-                path = testing::Path::packed;
-            else if(override_ == testing::PathOverride::forceAdapter)
-            {
-                if constexpr(!Traits::supportsCustomIterators)
-                    throw std::invalid_argument(
-                        forcedAdapterUnsupportedMessage(testing::familyOperationName(family), Info::name));
-                path = testing::Path::adapter;
-            }
+            if(descriptor.contiguous)
+                path = Path::contiguousPointer;
+            else if constexpr(Traits::supportsCustomIterators)
+                path = Path::adapter;
             else
-            {
-                if(descriptor.contiguous)
-                    path = testing::Path::contiguousPointer;
-                else if constexpr(Traits::supportsCustomIterators)
-                    path = testing::Path::adapter;
-                else
-                    path = testing::Path::packed;
-            }
+                path = Path::packed;
         }
 
-        auto const sliceCount = [&]() -> std::size_t
-        {
-            if constexpr(T_Scope::isAlong)
-                return sliceGeometry<T_Scope::axis>(descriptor).sliceCount;
-            else
-                return 1u;
-        }();
-
-        testing::emit(
-            testing::DispatchRecord{
-                .family = family,
-                .backend = Info::backend,
-                .path = path,
-                .api = "Host",
-                .deviceKind = deviceKindName<T_DeviceKind>(),
-                .executor = Info::executorName,
-                .rank = T_Descriptor::rank,
-                .along = T_Scope::isAlong,
-                .axis = scopeAxis<T_Scope>(),
-                .keysContiguous = descriptor.contiguous,
-                .valuesContiguous = true,
-                .elements = descriptor.count,
-                .sliceCount = sliceCount});
 
         queue.enqueueNativeFn(
             [descriptor, stability, compare, path](auto const&)
@@ -1392,72 +1166,32 @@ namespace alpaka::sort::internal
         ComparatorWrapper<T_Compare> compare)
     {
         using Traits = BackendTraits<T_BackendTag>;
-        using Info = ThrustBackendInfo<T_BackendTag>;
-        testing::Family const family
-            = stability == Stability::stable ? testing::Family::stableSortByKey : testing::Family::sortByKey;
-        testing::Path path{};
-        std::size_t sliceCount = 1u;
+        Path path{};
         if constexpr(T_Scope::isAlong)
         {
             auto const keyGeometry = sliceGeometry<T_Scope::axis>(descriptor.keys);
             if(descriptor.keys.count == 0u || keyGeometry.sliceCount == 0u || keyGeometry.sliceLength <= 1u)
                 return;
-            sliceCount = keyGeometry.sliceCount;
             auto const valueGeometry = sliceGeometry<T_Scope::axis>(descriptor.values);
-            auto const override_ = testing::pathOverride();
-            if(override_ == testing::PathOverride::forcePacking)
-                path = testing::Path::sliceLoopPacked;
-            else if(override_ == testing::PathOverride::forceAdapter)
-            {
-                if constexpr(!Traits::supportsZipIterators)
-                    throw std::invalid_argument(
-                        forcedAdapterUnsupportedMessage(testing::familyOperationName(family), Info::name));
-                path = testing::Path::sliceLoopAdapter;
-            }
-            else if(keyGeometry.sliceStride == 1u && valueGeometry.sliceStride == 1u)
-                path = testing::Path::sliceLoopContiguous;
+            if(keyGeometry.sliceStride == 1u && valueGeometry.sliceStride == 1u)
+                path = Path::sliceLoopContiguous;
             else if constexpr(Traits::supportsZipIterators)
-                path = testing::Path::sliceLoopAdapter;
+                path = Path::sliceLoopAdapter;
             else
-                path = testing::Path::sliceLoopPacked;
+                path = Path::sliceLoopPacked;
         }
         else
         {
             if(descriptor.keys.count <= 1u)
                 return;
-            auto const override_ = testing::pathOverride();
-            if(override_ == testing::PathOverride::forcePacking)
-                path = testing::Path::packed;
-            else if(override_ == testing::PathOverride::forceAdapter)
-            {
-                if constexpr(!Traits::supportsZipIterators)
-                    throw std::invalid_argument(
-                        forcedAdapterUnsupportedMessage(testing::familyOperationName(family), Info::name));
-                path = testing::Path::adapter;
-            }
-            else if(descriptor.keys.contiguous && descriptor.values.contiguous)
-                path = testing::Path::contiguousPointer;
+            if(descriptor.keys.contiguous && descriptor.values.contiguous)
+                path = Path::contiguousPointer;
             else if constexpr(Traits::supportsZipIterators)
-                path = testing::Path::adapter;
+                path = Path::adapter;
             else
-                path = testing::Path::packed;
+                path = Path::packed;
         }
 
-        testing::emit(
-            testing::DispatchRecord{
-                .family = family,
-                .backend = Info::backend,
-                .path = path,
-                .api = "Host",
-                .deviceKind = deviceKindName<T_DeviceKind>(),
-                .executor = Info::executorName,
-                .rank = T_KeyDesc::rank,
-                .along = T_Scope::isAlong,
-                .axis = scopeAxis<T_Scope>(),
-                .keysContiguous = descriptor.keys.contiguous,
-                .valuesContiguous = descriptor.values.contiguous,
-                .elements = descriptor.keys.count,
-                .sliceCount = sliceCount});
 
         queue.enqueueNativeFn(
             [descriptor, stability, compare, path](auto const&)
@@ -1485,55 +1219,25 @@ namespace alpaka::sort::internal
         ComparatorWrapper<T_Compare> compare)
     {
         using Traits = BackendTraits<T_BackendTag>;
-        using Info = ThrustBackendInfo<T_BackendTag>;
-        testing::Family const family
-            = stability == Stability::stable ? testing::Family::stableArgsort : testing::Family::argsort;
-        testing::Path path{};
-        std::size_t sliceCount = 1u;
+        Path path{};
         if constexpr(T_Scope::isAlong)
         {
             auto const keyGeometry = sliceGeometry<T_Scope::axis>(descriptor.keys);
             if(descriptor.keys.count == 0u)
                 return;
-            sliceCount = keyGeometry.sliceCount;
             if(keyGeometry.sliceLength <= 1u)
             {
-                testing::emit(
-                    testing::DispatchRecord{
-                        .family = family,
-                        .backend = Info::backend,
-                        .path = testing::Path::trivialIndexZero,
-                        .api = "Host",
-                        .deviceKind = deviceKindName<T_DeviceKind>(),
-                        .executor = Info::executorName,
-                        .rank = T_KeyDesc::rank,
-                        .along = true,
-                        .axis = T_Scope::axis,
-                        .keysContiguous = descriptor.keys.contiguous,
-                        .valuesContiguous = descriptor.indices.contiguous,
-                        .elements = descriptor.keys.count,
-                        .sliceCount = sliceCount});
                 queue.enqueueNativeFn([indices = descriptor.indices](auto const&)
                                       { host_serial::executeTrivialIndexZero<T_Scope>(indices); });
                 return;
             }
             auto const indexGeometry = sliceGeometry<T_Scope::axis>(descriptor.indices);
-            auto const override_ = testing::pathOverride();
-            if(override_ == testing::PathOverride::forcePacking)
-                path = testing::Path::argsortPacked;
-            else if(override_ == testing::PathOverride::forceAdapter)
-            {
-                if constexpr(!Traits::supportsCustomIterators)
-                    throw std::invalid_argument(
-                        forcedAdapterUnsupportedMessage(testing::familyOperationName(family), Info::name));
-                path = testing::Path::argsortIndirect;
-            }
-            else if(keyGeometry.sliceStride == 1u && indexGeometry.sliceStride == 1u)
-                path = testing::Path::argsortDirect;
+            if(keyGeometry.sliceStride == 1u && indexGeometry.sliceStride == 1u)
+                path = Path::argsortDirect;
             else if constexpr(Traits::supportsCustomIterators)
-                path = testing::Path::argsortIndirect;
+                path = Path::argsortIndirect;
             else
-                path = testing::Path::argsortPacked;
+                path = Path::argsortPacked;
         }
         else
         {
@@ -1541,58 +1245,18 @@ namespace alpaka::sort::internal
                 return;
             if(descriptor.keys.count == 1u)
             {
-                testing::emit(
-                    testing::DispatchRecord{
-                        .family = family,
-                        .backend = Info::backend,
-                        .path = testing::Path::trivialIndexZero,
-                        .api = "Host",
-                        .deviceKind = deviceKindName<T_DeviceKind>(),
-                        .executor = Info::executorName,
-                        .rank = T_KeyDesc::rank,
-                        .along = false,
-                        .axis = 0u,
-                        .keysContiguous = descriptor.keys.contiguous,
-                        .valuesContiguous = descriptor.indices.contiguous,
-                        .elements = descriptor.keys.count,
-                        .sliceCount = 1u});
                 queue.enqueueNativeFn([indices = descriptor.indices](auto const&)
                                       { host_serial::executeTrivialIndexZero<T_Scope>(indices); });
                 return;
             }
-            auto const override_ = testing::pathOverride();
-            if(override_ == testing::PathOverride::forcePacking)
-                path = testing::Path::argsortPacked;
-            else if(override_ == testing::PathOverride::forceAdapter)
-            {
-                if constexpr(!Traits::supportsCustomIterators)
-                    throw std::invalid_argument(
-                        forcedAdapterUnsupportedMessage(testing::familyOperationName(family), Info::name));
-                path = testing::Path::argsortIndirect;
-            }
-            else if(descriptor.keys.contiguous && descriptor.indices.contiguous)
-                path = testing::Path::argsortDirect;
+            if(descriptor.keys.contiguous && descriptor.indices.contiguous)
+                path = Path::argsortDirect;
             else if constexpr(Traits::supportsCustomIterators)
-                path = testing::Path::argsortIndirect;
+                path = Path::argsortIndirect;
             else
-                path = testing::Path::argsortPacked;
+                path = Path::argsortPacked;
         }
 
-        testing::emit(
-            testing::DispatchRecord{
-                .family = family,
-                .backend = Info::backend,
-                .path = path,
-                .api = "Host",
-                .deviceKind = deviceKindName<T_DeviceKind>(),
-                .executor = Info::executorName,
-                .rank = T_KeyDesc::rank,
-                .along = T_Scope::isAlong,
-                .axis = scopeAxis<T_Scope>(),
-                .keysContiguous = descriptor.keys.contiguous,
-                .valuesContiguous = descriptor.indices.contiguous,
-                .elements = descriptor.keys.count,
-                .sliceCount = sliceCount});
 
         queue.enqueueNativeFn(
             [descriptor, stability, compare, path](auto const&)
@@ -1647,9 +1311,7 @@ namespace alpaka::sort::internal
         (void) descriptor;
         (void) stability;
         (void) compare;
-        throw std::invalid_argument(
-            "alpaka::sort: executor 'CpuTbbBlocks' requires the Thrust/TBB sorting backend, but alpakaVendor was "
-            "built without alpakaV_SORT_THRUST_TBB. Reconfigure with -DalpakaV_SORT_THRUST_TBB=ON.");
+        throw std::invalid_argument(hostTbbUnavailableMessage());
 #endif
     }
 
@@ -1697,9 +1359,7 @@ namespace alpaka::sort::internal
         (void) descriptor;
         (void) stability;
         (void) compare;
-        throw std::invalid_argument(
-            "alpaka::sort: executor 'CpuTbbBlocks' requires the Thrust/TBB sorting backend, but alpakaVendor was "
-            "built without alpakaV_SORT_THRUST_TBB. Reconfigure with -DalpakaV_SORT_THRUST_TBB=ON.");
+        throw std::invalid_argument(hostTbbUnavailableMessage());
 #endif
     }
 
@@ -1743,9 +1403,7 @@ namespace alpaka::sort::internal
         (void) descriptor;
         (void) stability;
         (void) compare;
-        throw std::invalid_argument(
-            "alpaka::sort: executor 'CpuTbbBlocks' requires the Thrust/TBB sorting backend, but alpakaVendor was "
-            "built without alpakaV_SORT_THRUST_TBB. Reconfigure with -DalpakaV_SORT_THRUST_TBB=ON.");
+        throw std::invalid_argument(hostTbbUnavailableMessage());
 #endif
     }
 } // namespace alpaka::sort::internal

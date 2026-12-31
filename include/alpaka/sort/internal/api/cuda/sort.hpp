@@ -9,7 +9,6 @@
 #include <type_traits>
 
 #include "alpaka/sort/internal/api/config.hpp"
-#include "alpaka/sort/internal/testing.hpp"
 #include "alpaka/sort/internal/utility.hpp"
 
 namespace alpaka::sort::internal
@@ -28,18 +27,6 @@ namespace alpaka::sort::internal
         static constexpr bool supportsArgsortPermutationIterator = true;
         static constexpr bool supportsStableSort = true;
         static constexpr Fp64Support fp64Support = Fp64Support::always;
-    };
-
-    template<typename T_BackendTag>
-    struct ThrustGpuBackendInfo;
-
-    template<>
-    struct ThrustGpuBackendInfo<ThrustCudaBackendTag>
-    {
-        static constexpr testing::Backend backend = testing::Backend::thrustCuda;
-        static constexpr char const* name = "thrustCuda";
-        static constexpr char const* api = "Cuda";
-        static constexpr char const* executorName = "GpuCuda";
     };
 } // namespace alpaka::sort::internal
 
@@ -130,13 +117,14 @@ namespace alpaka::sort::internal
 {
 #    if ALPAKA_LANG_CUDA
 #        define ALPAKAV_SORT_CUDA_STUB_MESSAGE                                                                        \
-            "alpaka::sort: executor 'GpuCuda' requires the CUDA Thrust sorting backend, but alpakaVendor was built "  \
-            "without alpakaV_SORT_THRUST_CUDA. Reconfigure with -DalpakaV_SORT_THRUST_CUDA=ON."
+            "alpaka::sort: executor 'GpuCuda' requires the CUDA Thrust sorting backend, but no Thrust header is "     \
+            "available in this CUDA translation unit. Enable alpaka_DEP_CUDA=ON and alpakaV_DEP_THRUST=ON; the CUDA " \
+            "Toolkit ships Thrust."
 #    else
 #        define ALPAKAV_SORT_CUDA_STUB_MESSAGE                                                                        \
             "alpaka::sort: executor 'GpuCuda' requires the CUDA Thrust sorting backend and must be called from a "    \
-            "CUDA translation unit; alpakaVendor was built without alpakaV_SORT_THRUST_CUDA. Reconfigure with "       \
-            "-DalpakaV_SORT_THRUST_CUDA=ON and compile the call in a CUDA translation unit."
+            "CUDA translation unit. Enable alpaka_DEP_CUDA=ON and alpakaV_DEP_THRUST=ON and compile the call in a "   \
+            "CUDA translation unit."
 #    endif
 
     template<typename T_DeviceKind, typename T_Descriptor, typename T_Scope, typename T_Compare>

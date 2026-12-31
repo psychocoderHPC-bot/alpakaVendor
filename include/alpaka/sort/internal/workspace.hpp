@@ -19,7 +19,6 @@
 #include <type_traits>
 #include <utility>
 
-#include "alpaka/sort/internal/testing.hpp"
 #include "alpaka/sort/internal/utility.hpp"
 
 namespace alpaka::sort::internal
@@ -103,8 +102,7 @@ namespace alpaka::sort::internal
 
             // Keep a copy of the buffer and queue so the deferred release task is enqueued strictly after the
             // sorting work on the same queue. The task destroys its buffer copy at that queue point (triggering the
-            // deferred allocator deleter) and only then counts the deallocation, instead of counting the holder
-            // destructor which runs as soon as the caller drops its workspace handle.
+            // deferred allocator deleter), guaranteeing the storage outlives the queued sorting work.
             auto keepAliveBuffer = holder->buffer;
             T_Queue queueCopy = queue;
             auto releaseNoted = std::make_shared<std::atomic<bool>>(false);
@@ -124,11 +122,9 @@ namespace alpaka::sort::internal
                     {
                         deferredBuffer->reset();
                         (void) releaseNoted;
-                        testing::noteWorkspaceDeallocation();
                     });
             };
 
-            testing::noteWorkspaceAllocation(static_cast<std::uint64_t>(bytes));
             return workspace;
         }
 

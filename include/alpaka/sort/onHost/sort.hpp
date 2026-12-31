@@ -14,7 +14,6 @@
 #include "alpaka/sort/common.hpp"
 #include "alpaka/sort/internal/api/sort.hpp"
 #include "alpaka/sort/internal/layout.hpp"
-#include "alpaka/sort/internal/testing.hpp"
 #include "alpaka/sort/internal/utility.hpp"
 
 namespace alpaka::sort::internal

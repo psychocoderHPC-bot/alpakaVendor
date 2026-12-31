@@ -11,7 +11,6 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
-#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -19,6 +18,21 @@
 
 namespace alpaka::sort::internal
 {
+    /** Runtime execution path selected per call (contiguous pointer, adapter, packed, slice loop, argsort). */
+    enum class Path : std::uint8_t
+    {
+        contiguousPointer,
+        adapter,
+        packed,
+        sliceLoopContiguous,
+        sliceLoopAdapter,
+        sliceLoopPacked,
+        argsortDirect,
+        argsortIndirect,
+        argsortPacked,
+        trivialIndexZero
+    };
+
     /** Whether the operation must preserve the relative order of equivalent keys. */
     enum class Stability : bool
     {
@@ -111,16 +125,6 @@ namespace alpaka::sort::internal
         static constexpr unsigned axis = T_Axis;
     };
 
-    /** Axis recorded by dispatch instrumentation for a scope tag. */
-    template<typename T_Scope>
-    [[nodiscard]] constexpr unsigned scopeAxis() noexcept
-    {
-        if constexpr(T_Scope::isAlong)
-            return T_Scope::axis;
-        else
-            return 0u;
-    }
-
     /** Prefix shared by all validation error messages. */
     [[nodiscard]] inline std::string errorPrefix(char const* opName)
     {
@@ -131,13 +135,6 @@ namespace alpaka::sort::internal
     [[noreturn]] inline void fail(char const* opName, std::string const& message)
     {
         throw std::invalid_argument(errorPrefix(opName) + message);
-    }
-
-    /** Exact error message for a forced adapter request on a backend without adapter support. */
-    [[nodiscard]] inline std::string forcedAdapterUnsupportedMessage(char const* opName, char const* backendName)
-    {
-        return errorPrefix(opName) + "forced adapter path is not supported by backend '" + backendName
-               + "' in this build; use automatic path selection or forcePacking.";
     }
 
     /** Convert an integral value to text for diagnostics. */
@@ -275,22 +272,4 @@ namespace alpaka::sort::internal
             return "Unknown";
     }
 
-    /** Text name of an alpaka device-kind tag for instrumentation records. */
-    template<typename T_DeviceKind>
-    [[nodiscard]] constexpr std::string_view deviceKindName() noexcept
-    {
-        using Kind = std::remove_cvref_t<T_DeviceKind>;
-        if constexpr(std::same_as<Kind, alpaka::deviceKind::Cpu>)
-            return "Cpu";
-        else if constexpr(std::same_as<Kind, alpaka::deviceKind::NumaCpu>)
-            return "NumaCpu";
-        else if constexpr(std::same_as<Kind, alpaka::deviceKind::NvidiaGpu>)
-            return "NvidiaGpu";
-        else if constexpr(std::same_as<Kind, alpaka::deviceKind::AmdGpu>)
-            return "AmdGpu";
-        else if constexpr(std::same_as<Kind, alpaka::deviceKind::IntelGpu>)
-            return "IntelGpu";
-        else
-            return "Unknown";
-    }
 } // namespace alpaka::sort::internal

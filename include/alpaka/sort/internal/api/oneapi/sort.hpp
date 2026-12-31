@@ -13,7 +13,6 @@
 #include "alpaka/sort/internal/api/config.hpp"
 #include "alpaka/sort/internal/iterator.hpp"
 #include "alpaka/sort/internal/layout.hpp"
-#include "alpaka/sort/internal/testing.hpp"
 #include "alpaka/sort/internal/utility.hpp"
 #include "alpaka/sort/internal/workspace.hpp"
 
@@ -35,14 +34,6 @@ namespace alpaka::sort::internal
         static constexpr bool supportsArgsortPermutationIterator = true;
         static constexpr bool supportsStableSort = true;
         static constexpr Fp64Support fp64Support = Fp64Support::deviceQuery;
-    };
-
-    struct OneDplBackendInfo
-    {
-        static constexpr testing::Backend backend = testing::Backend::oneDplDevice;
-        static constexpr char const* name = "oneDplDevice";
-        static constexpr char const* api = "OneApi";
-        static constexpr char const* executorName = "OneApi";
     };
 
     struct OneDplWorkspaces
@@ -198,14 +189,14 @@ namespace alpaka::sort::internal::oneapi_device
         T_Descriptor const& descriptor,
         Stability stability,
         ComparatorWrapper<T_Compare> const& compare,
-        testing::Path path,
+        Path path,
         OneDplWorkspaces const& workspaces)
     {
         using Key = typename T_Descriptor::element_type;
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
         auto const count = static_cast<std::ptrdiff_t>(descriptor.count);
 
-        if(path == testing::Path::contiguousPointer)
+        if(path == Path::contiguousPointer)
         {
             oneapiSortRange(policy, descriptor.data, count, stability, nativeCompare);
         }
@@ -225,7 +216,7 @@ namespace alpaka::sort::internal::oneapi_device
         T_Descriptor const& descriptor,
         Stability stability,
         ComparatorWrapper<T_Compare> const& compare,
-        testing::Path path,
+        Path path,
         OneDplWorkspaces const& workspaces)
     {
         using Key = typename T_Descriptor::element_type;
@@ -233,7 +224,7 @@ namespace alpaka::sort::internal::oneapi_device
         auto const geometry = sliceGeometry<T_Axis>(descriptor);
         auto const sliceLength = static_cast<std::ptrdiff_t>(geometry.sliceLength);
 
-        if(path == testing::Path::sliceLoopContiguous)
+        if(path == Path::sliceLoopContiguous)
         {
             for(std::size_t slice = 0u; slice < geometry.sliceCount; ++slice)
                 oneapiSortRange(policy, sliceBase<T_Axis>(descriptor, slice), sliceLength, stability, nativeCompare);
@@ -258,7 +249,7 @@ namespace alpaka::sort::internal::oneapi_device
         KeyValueDescriptor<T_KeyDesc, T_ValueDesc> const& descriptor,
         Stability stability,
         ComparatorWrapper<T_Compare> const& compare,
-        testing::Path path,
+        Path path,
         OneDplWorkspaces const& workspaces)
     {
         using Key = typename T_KeyDesc::element_type;
@@ -266,7 +257,7 @@ namespace alpaka::sort::internal::oneapi_device
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
         auto const count = static_cast<std::ptrdiff_t>(descriptor.keys.count);
 
-        if(path == testing::Path::contiguousPointer)
+        if(path == Path::contiguousPointer)
         {
             oneapiSortByKeyRange(
                 policy,
@@ -295,7 +286,7 @@ namespace alpaka::sort::internal::oneapi_device
         KeyValueDescriptor<T_KeyDesc, T_ValueDesc> const& descriptor,
         Stability stability,
         ComparatorWrapper<T_Compare> const& compare,
-        testing::Path path,
+        Path path,
         OneDplWorkspaces const& workspaces)
     {
         using Key = typename T_KeyDesc::element_type;
@@ -305,7 +296,7 @@ namespace alpaka::sort::internal::oneapi_device
         auto const valueGeometry = sliceGeometry<T_Axis>(descriptor.values);
         auto const sliceLength = static_cast<std::ptrdiff_t>(keyGeometry.sliceLength);
 
-        if(path == testing::Path::sliceLoopContiguous)
+        if(path == Path::sliceLoopContiguous)
         {
             for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
             {
@@ -342,7 +333,7 @@ namespace alpaka::sort::internal::oneapi_device
         ArgsortDescriptor<T_KeyDesc, T_IndexDesc> const& descriptor,
         Stability stability,
         ComparatorWrapper<T_Compare> const& compare,
-        testing::Path path,
+        Path path,
         OneDplWorkspaces const& workspaces)
     {
         using Key = typename T_KeyDesc::element_type;
@@ -350,7 +341,7 @@ namespace alpaka::sort::internal::oneapi_device
         auto const nativeCompare = makeNativeComparator<Key>(compare.compare);
         auto const count = static_cast<std::ptrdiff_t>(descriptor.keys.count);
 
-        if(path == testing::Path::argsortDirect)
+        if(path == Path::argsortDirect)
         {
             Index* indexBase = descriptor.indices.data;
             queue.parallel_for(
@@ -382,7 +373,7 @@ namespace alpaka::sort::internal::oneapi_device
         ArgsortDescriptor<T_KeyDesc, T_IndexDesc> const& descriptor,
         Stability stability,
         ComparatorWrapper<T_Compare> const& compare,
-        testing::Path path,
+        Path path,
         OneDplWorkspaces const& workspaces)
     {
         using Key = typename T_KeyDesc::element_type;
@@ -391,7 +382,7 @@ namespace alpaka::sort::internal::oneapi_device
         auto const keyGeometry = sliceGeometry<T_Axis>(descriptor.keys);
         auto const sliceLength = static_cast<std::ptrdiff_t>(keyGeometry.sliceLength);
 
-        if(path == testing::Path::argsortDirect)
+        if(path == Path::argsortDirect)
         {
             for(std::size_t slice = 0u; slice < keyGeometry.sliceCount; ++slice)
             {
@@ -461,88 +452,40 @@ namespace alpaka::sort::internal
         // Reject an out-of-order queue before path selection or workspace allocation.
         oneapi_device::requireInOrderQueue(queue.getNativeHandle());
         using Traits = BackendTraits<OneDplBackendTag>;
-        using Info = OneDplBackendInfo;
-        std::uintptr_t const nativeHandle = testing::nativeHandleToken(queue.get());
-        testing::Family const family
-            = stability == Stability::stable ? testing::Family::stableSort : testing::Family::sort;
-        testing::Path path{};
+        Path path{};
         if constexpr(T_Scope::isAlong)
         {
             auto const geometry = sliceGeometry<T_Scope::axis>(descriptor);
             if(descriptor.count == 0u || geometry.sliceCount == 0u || geometry.sliceLength <= 1u)
                 return;
-            auto const override_ = testing::pathOverride();
-            if(override_ == testing::PathOverride::forcePacking)
-                path = testing::Path::sliceLoopPacked;
-            else if(override_ == testing::PathOverride::forceAdapter)
-            {
-                if constexpr(!Traits::supportsCustomIterators)
-                    throw std::invalid_argument(
-                        forcedAdapterUnsupportedMessage(testing::familyOperationName(family), Info::name));
-                path = testing::Path::sliceLoopAdapter;
-            }
-            else if(geometry.sliceContiguous)
-                path = testing::Path::sliceLoopContiguous;
+            if(geometry.sliceContiguous)
+                path = Path::sliceLoopContiguous;
             else if constexpr(Traits::supportsCustomIterators)
-                path = testing::Path::sliceLoopAdapter;
+                path = Path::sliceLoopAdapter;
             else
-                path = testing::Path::sliceLoopPacked;
+                path = Path::sliceLoopPacked;
         }
         else
         {
             if(descriptor.count <= 1u)
                 return;
-            auto const override_ = testing::pathOverride();
-            if(override_ == testing::PathOverride::forcePacking)
-                path = testing::Path::packed;
-            else if(override_ == testing::PathOverride::forceAdapter)
-            {
-                if constexpr(!Traits::supportsCustomIterators)
-                    throw std::invalid_argument(
-                        forcedAdapterUnsupportedMessage(testing::familyOperationName(family), Info::name));
-                path = testing::Path::adapter;
-            }
-            else if(descriptor.contiguous)
-                path = testing::Path::contiguousPointer;
+            if(descriptor.contiguous)
+                path = Path::contiguousPointer;
             else if constexpr(Traits::supportsCustomIterators)
-                path = testing::Path::adapter;
+                path = Path::adapter;
             else
-                path = testing::Path::packed;
+                path = Path::packed;
         }
 
-        std::size_t const sliceCount = [&]() -> std::size_t
-        {
-            if constexpr(T_Scope::isAlong)
-                return sliceGeometry<T_Scope::axis>(descriptor).sliceCount;
-            else
-                return 1u;
-        }();
-
-        testing::emit(
-            testing::DispatchRecord{
-                .family = family,
-                .backend = Info::backend,
-                .path = path,
-                .api = Info::api,
-                .deviceKind = deviceKindName<T_DeviceKind>(),
-                .executor = Info::executorName,
-                .rank = T_Descriptor::rank,
-                .along = T_Scope::isAlong,
-                .axis = scopeAxis<T_Scope>(),
-                .keysContiguous = descriptor.contiguous,
-                .valuesContiguous = true,
-                .elements = descriptor.count,
-                .sliceCount = sliceCount,
-                .nativeHandle = nativeHandle});
 
         using Key = typename T_Descriptor::element_type;
-        char const* const opName = testing::familyOperationName(family);
+        char const* const opName = stability == Stability::stable ? "stableSort" : "sort";
         OneDplWorkspaces workspaces{};
-        if(path == testing::Path::packed)
+        if(path == Path::packed)
             workspaces.keys = Workspace::allocate<Key>(queue, descriptor.count, opName, "sort packing");
         else if constexpr(T_Scope::isAlong)
         {
-            if(path == testing::Path::sliceLoopPacked)
+            if(path == Path::sliceLoopPacked)
                 workspaces.keys = Workspace::allocate<Key>(
                     queue,
                     sliceGeometry<T_Scope::axis>(descriptor).sliceLength,
@@ -587,80 +530,38 @@ namespace alpaka::sort::internal
         // Reject an out-of-order queue before path selection or workspace allocation.
         oneapi_device::requireInOrderQueue(queue.getNativeHandle());
         using Traits = BackendTraits<OneDplBackendTag>;
-        using Info = OneDplBackendInfo;
-        std::uintptr_t const nativeHandle = testing::nativeHandleToken(queue.get());
-        testing::Family const family
-            = stability == Stability::stable ? testing::Family::stableSortByKey : testing::Family::sortByKey;
-        testing::Path path{};
-        std::size_t sliceCount = 1u;
+        Path path{};
         if constexpr(T_Scope::isAlong)
         {
             auto const keyGeometry = sliceGeometry<T_Scope::axis>(descriptor.keys);
             if(descriptor.keys.count == 0u || keyGeometry.sliceCount == 0u || keyGeometry.sliceLength <= 1u)
                 return;
-            sliceCount = keyGeometry.sliceCount;
             auto const valueGeometry = sliceGeometry<T_Scope::axis>(descriptor.values);
-            auto const override_ = testing::pathOverride();
-            if(override_ == testing::PathOverride::forcePacking)
-                path = testing::Path::sliceLoopPacked;
-            else if(override_ == testing::PathOverride::forceAdapter)
-            {
-                if constexpr(!Traits::supportsZipIterators)
-                    throw std::invalid_argument(
-                        forcedAdapterUnsupportedMessage(testing::familyOperationName(family), Info::name));
-                path = testing::Path::sliceLoopAdapter;
-            }
-            else if(keyGeometry.sliceStride == 1u && valueGeometry.sliceStride == 1u)
-                path = testing::Path::sliceLoopContiguous;
+            if(keyGeometry.sliceStride == 1u && valueGeometry.sliceStride == 1u)
+                path = Path::sliceLoopContiguous;
             else if constexpr(Traits::supportsZipIterators)
-                path = testing::Path::sliceLoopAdapter;
+                path = Path::sliceLoopAdapter;
             else
-                path = testing::Path::sliceLoopPacked;
+                path = Path::sliceLoopPacked;
         }
         else
         {
             if(descriptor.keys.count <= 1u)
                 return;
-            auto const override_ = testing::pathOverride();
-            if(override_ == testing::PathOverride::forcePacking)
-                path = testing::Path::packed;
-            else if(override_ == testing::PathOverride::forceAdapter)
-            {
-                if constexpr(!Traits::supportsZipIterators)
-                    throw std::invalid_argument(
-                        forcedAdapterUnsupportedMessage(testing::familyOperationName(family), Info::name));
-                path = testing::Path::adapter;
-            }
-            else if(descriptor.keys.contiguous && descriptor.values.contiguous)
-                path = testing::Path::contiguousPointer;
+            if(descriptor.keys.contiguous && descriptor.values.contiguous)
+                path = Path::contiguousPointer;
             else if constexpr(Traits::supportsZipIterators)
-                path = testing::Path::adapter;
+                path = Path::adapter;
             else
-                path = testing::Path::packed;
+                path = Path::packed;
         }
 
-        testing::emit(
-            testing::DispatchRecord{
-                .family = family,
-                .backend = Info::backend,
-                .path = path,
-                .api = Info::api,
-                .deviceKind = deviceKindName<T_DeviceKind>(),
-                .executor = Info::executorName,
-                .rank = T_KeyDesc::rank,
-                .along = T_Scope::isAlong,
-                .axis = scopeAxis<T_Scope>(),
-                .keysContiguous = descriptor.keys.contiguous,
-                .valuesContiguous = descriptor.values.contiguous,
-                .elements = descriptor.keys.count,
-                .sliceCount = sliceCount,
-                .nativeHandle = nativeHandle});
 
         using Key = typename T_KeyDesc::element_type;
         using Value = typename T_ValueDesc::element_type;
-        char const* const opName = testing::familyOperationName(family);
+        char const* const opName = stability == Stability::stable ? "stableSortByKey" : "sortByKey";
         OneDplWorkspaces workspaces{};
-        if(path == testing::Path::packed)
+        if(path == Path::packed)
         {
             workspaces.keys = Workspace::allocate<Key>(queue, descriptor.keys.count, opName, "sortByKey key packing");
             workspaces.values
@@ -668,7 +569,7 @@ namespace alpaka::sort::internal
         }
         else if constexpr(T_Scope::isAlong)
         {
-            if(path == testing::Path::sliceLoopPacked)
+            if(path == Path::sliceLoopPacked)
             {
                 auto const keyGeometry = sliceGeometry<T_Scope::axis>(descriptor.keys);
                 auto const valueGeometry = sliceGeometry<T_Scope::axis>(descriptor.values);
@@ -719,36 +620,14 @@ namespace alpaka::sort::internal
         // Reject an out-of-order queue before path selection or workspace allocation.
         oneapi_device::requireInOrderQueue(queue.getNativeHandle());
         using Traits = BackendTraits<OneDplBackendTag>;
-        using Info = OneDplBackendInfo;
-        std::uintptr_t const nativeHandle = testing::nativeHandleToken(queue.get());
-        testing::Family const family
-            = stability == Stability::stable ? testing::Family::stableArgsort : testing::Family::argsort;
-        testing::Path path{};
-        std::size_t sliceCount = 1u;
+        Path path{};
         if constexpr(T_Scope::isAlong)
         {
             auto const keyGeometry = sliceGeometry<T_Scope::axis>(descriptor.keys);
             if(descriptor.keys.count == 0u)
                 return;
-            sliceCount = keyGeometry.sliceCount;
             if(keyGeometry.sliceLength <= 1u)
             {
-                testing::emit(
-                    testing::DispatchRecord{
-                        .family = family,
-                        .backend = Info::backend,
-                        .path = testing::Path::trivialIndexZero,
-                        .api = Info::api,
-                        .deviceKind = deviceKindName<T_DeviceKind>(),
-                        .executor = Info::executorName,
-                        .rank = T_KeyDesc::rank,
-                        .along = true,
-                        .axis = T_Scope::axis,
-                        .keysContiguous = descriptor.keys.contiguous,
-                        .valuesContiguous = descriptor.indices.contiguous,
-                        .elements = descriptor.keys.count,
-                        .sliceCount = sliceCount,
-                        .nativeHandle = nativeHandle});
                 queue.enqueueNativeFn(
                     [indices = descriptor.indices](sycl::queue nq) -> sycl::event
                     {
@@ -758,22 +637,12 @@ namespace alpaka::sort::internal
                 return;
             }
             auto const indexGeometry = sliceGeometry<T_Scope::axis>(descriptor.indices);
-            auto const override_ = testing::pathOverride();
-            if(override_ == testing::PathOverride::forcePacking)
-                path = testing::Path::argsortPacked;
-            else if(override_ == testing::PathOverride::forceAdapter)
-            {
-                if constexpr(!Traits::supportsCustomIterators)
-                    throw std::invalid_argument(
-                        forcedAdapterUnsupportedMessage(testing::familyOperationName(family), Info::name));
-                path = testing::Path::argsortIndirect;
-            }
-            else if(keyGeometry.sliceStride == 1u && indexGeometry.sliceStride == 1u)
-                path = testing::Path::argsortDirect;
+            if(keyGeometry.sliceStride == 1u && indexGeometry.sliceStride == 1u)
+                path = Path::argsortDirect;
             else if constexpr(Traits::supportsCustomIterators)
-                path = testing::Path::argsortIndirect;
+                path = Path::argsortIndirect;
             else
-                path = testing::Path::argsortPacked;
+                path = Path::argsortPacked;
         }
         else
         {
@@ -781,22 +650,6 @@ namespace alpaka::sort::internal
                 return;
             if(descriptor.keys.count == 1u)
             {
-                testing::emit(
-                    testing::DispatchRecord{
-                        .family = family,
-                        .backend = Info::backend,
-                        .path = testing::Path::trivialIndexZero,
-                        .api = Info::api,
-                        .deviceKind = deviceKindName<T_DeviceKind>(),
-                        .executor = Info::executorName,
-                        .rank = T_KeyDesc::rank,
-                        .along = false,
-                        .axis = 0u,
-                        .keysContiguous = descriptor.keys.contiguous,
-                        .valuesContiguous = descriptor.indices.contiguous,
-                        .elements = descriptor.keys.count,
-                        .sliceCount = 1u,
-                        .nativeHandle = nativeHandle});
                 queue.enqueueNativeFn(
                     [indices = descriptor.indices](sycl::queue nq) -> sycl::event
                     {
@@ -805,46 +658,20 @@ namespace alpaka::sort::internal
                     });
                 return;
             }
-            auto const override_ = testing::pathOverride();
-            if(override_ == testing::PathOverride::forcePacking)
-                path = testing::Path::argsortPacked;
-            else if(override_ == testing::PathOverride::forceAdapter)
-            {
-                if constexpr(!Traits::supportsCustomIterators)
-                    throw std::invalid_argument(
-                        forcedAdapterUnsupportedMessage(testing::familyOperationName(family), Info::name));
-                path = testing::Path::argsortIndirect;
-            }
-            else if(descriptor.keys.contiguous && descriptor.indices.contiguous)
-                path = testing::Path::argsortDirect;
+            if(descriptor.keys.contiguous && descriptor.indices.contiguous)
+                path = Path::argsortDirect;
             else if constexpr(Traits::supportsCustomIterators)
-                path = testing::Path::argsortIndirect;
+                path = Path::argsortIndirect;
             else
-                path = testing::Path::argsortPacked;
+                path = Path::argsortPacked;
         }
 
-        testing::emit(
-            testing::DispatchRecord{
-                .family = family,
-                .backend = Info::backend,
-                .path = path,
-                .api = Info::api,
-                .deviceKind = deviceKindName<T_DeviceKind>(),
-                .executor = Info::executorName,
-                .rank = T_KeyDesc::rank,
-                .along = T_Scope::isAlong,
-                .axis = scopeAxis<T_Scope>(),
-                .keysContiguous = descriptor.keys.contiguous,
-                .valuesContiguous = descriptor.indices.contiguous,
-                .elements = descriptor.keys.count,
-                .sliceCount = sliceCount,
-                .nativeHandle = nativeHandle});
 
         using Key = typename T_KeyDesc::element_type;
         using Index = typename T_IndexDesc::element_type;
-        char const* const opName = testing::familyOperationName(family);
+        char const* const opName = stability == Stability::stable ? "stableArgsort" : "argsort";
         OneDplWorkspaces workspaces{};
-        if(path == testing::Path::argsortIndirect)
+        if(path == Path::argsortIndirect)
         {
             if constexpr(T_Scope::isAlong)
             {
@@ -862,7 +689,7 @@ namespace alpaka::sort::internal
                     = Workspace::allocate<Index>(queue, descriptor.keys.count, opName, "argsort permutation");
             }
         }
-        else if(path == testing::Path::argsortPacked)
+        else if(path == Path::argsortPacked)
         {
             if constexpr(T_Scope::isAlong)
             {
@@ -950,13 +777,14 @@ namespace alpaka::sort::internal
 {
 #    if ALPAKA_LANG_ONEAPI
 #        define ALPAKAV_SORT_ONEAPI_STUB_MESSAGE                                                                      \
-            "alpaka::sort: executor 'OneApi' requires the oneDPL sorting backend, but alpakaVendor was built "        \
-            "without alpakaV_SORT_ONEDPL. Reconfigure with -DalpakaV_SORT_ONEDPL=ON."
+            "alpaka::sort: executor 'OneApi' requires the oneDPL sorting backend, but alpakaVendor was "              \
+            "configured without it. Enable alpaka_DEP_ONEAPI=ON and alpakaV_DEP_ONEDPL=ON with a DPC++ compiler and " \
+            "compile the call in a DPC++ translation unit."
 #    else
 #        define ALPAKAV_SORT_ONEAPI_STUB_MESSAGE                                                                      \
             "alpaka::sort: executor 'OneApi' requires the oneDPL sorting backend and must be called from a DPC++ "    \
-            "translation unit; alpakaVendor was built without alpakaV_SORT_ONEDPL. Reconfigure with "                 \
-            "-DalpakaV_SORT_ONEDPL=ON and compile the call in a DPC++ translation unit."
+            "translation unit. Enable alpaka_DEP_ONEAPI=ON and alpakaV_DEP_ONEDPL=ON with a DPC++ compiler and "      \
+            "compile the call in a DPC++ translation unit."
 #    endif
 
     template<typename T_DeviceKind, typename T_Descriptor, typename T_Scope, typename T_Compare>

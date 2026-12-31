@@ -5,7 +5,7 @@
 
 #pragma once
 
-#if ALPAKAV_DEP_FFTW && __has_include(<fftw3.h>)
+#if __has_include(<fftw3.h>)
 #    include <fftw3.h>
 #    define ALPAKAV_HAS_FFTW 1
 #else
